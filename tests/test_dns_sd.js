@@ -65,13 +65,23 @@ exports['DNSServiceRegister()'] = function(t) {
       host, port, txtRec, cb, ctx);
   },  'Duplicate initialization of DNSServiceRef must throw');
 
+  // Avahi's Bonjour compatibility layer (libdns_sd on Linux) only implements
+  // multicast DNS in the default '.local' domain: registering in another
+  // domain fails with kDNSServiceErr_Unknown ("dns service error: unknown").
+  // This is a limitation of Avahi, not of this module, so under Avahi the
+  // call is still checked with all the other arguments, but with the default
+  // domain (null) instead of 'somedomain'.
+  var avahi = require('../lib/avahi');
+  if (avahi) {
+    console.log("[SKIPPED] avahi doesn't support registration in a custom domain");
+  }
   t.doesNotThrow(function() {
     var ref    = new dns_sd.DNSServiceRef()
       , flags  = 0
       , iface  = 0
       , name   = 'My sh4red stuff'
       , type   = service_type
-      , domain = 'somedomain'
+      , domain = avahi ? null : 'somedomain'
       , host   = null /* avahi throws 'bad param'*/
       , port   = test_port
       , txtRec = Buffer.from('\0')

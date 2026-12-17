@@ -226,62 +226,88 @@ exports['create ads'] = function(t) {
 }
 
 exports['update ad record'] = function(t) {
+  // Checks that a first browser sees the initial TXT record, and that a
+  // browser started after updateTXTRecord() sees the new one.
+  //
+  // mDNS caches are per interface and are refreshed asynchronously: right
+  // after the update, a browser may still resolve the old value on a network
+  // interface (seen with en0 on macOS, even 3s later). So:
+  // - events of the first browser that arrive after the update (its
+  //   resolutions keep running after stop()) are ignored,
+  // - the second browser must see the new value; on the loopback interface,
+  //   served by the local daemon, it must never see the old one.
   var timeout = 10000
     , port = 4321
     , service_type = mdns_test.suffixedServiceType('test-adu', 'tcp')
     , registered = false
+    , initialSeen = false
     , updated = false
+    , finished = false
     ;
 
   var timeoutId = setTimeout(function() {
     t.fail("test did not finish within " + (timeout / 1000) + " seconds.");
-    browser.stop();
-    browser2.stop();
-    ad.stop();
-    t.done();
+    finish();
   }, timeout)
 
   var browser = mdns.createBrowser(service_type, {context: {some: 'context'}});
   var browser2 = mdns.createBrowser(service_type, {context: {some: 'context'}});
 
-  function stopBrowserIfDone() {
-    if (changedCount == 2 && updated)
-    {
-      browser.stop();
-      browser2.stop();
-      ad.stop();
-      clearTimeout(timeoutId);
-      t.done();
-    }
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timeoutId);
+    browser.stop();
+    browser2.stop();
+    ad.stop();
+    t.done();
   }
 
-  function browserOnServiceChanged(service, ctx) {
+  function checkTxtRecord(service) {
     t.ok('rawTxtRecord' in service,
         "'service' must have a rawTxtRecord property");
     t.ok(service.rawTxtRecord,
         "'rawTxtRecord' must be truthy");
     t.ok(service.txtRecord,
         "'txtRecord' must be truthy");
-
-    if (changedCount === 0) {
-      t.strictEqual(service.txtRecord['value'], '1',
-          "'txtRecord' doesn\'t match");
-      changedCount += 1;
-      browser.stop();
-    } else {
-      if(updated) {
-        changedCount += 1;
-        t.strictEqual(service.txtRecord['value'], '2',
-          "'txtRecord' doesn\'t match");
-      }
-    }
-
-    stopBrowserIfDone();
+    return service.txtRecord ? service.txtRecord['value'] : undefined;
   }
 
-  var changedCount = 0;
-  browser.on('serviceChanged', browserOnServiceChanged);
-  browser2.on('serviceChanged', browserOnServiceChanged);
+  // Update the record once it is registered and the first browser saw it.
+  function updateIfReady() {
+    if ( ! registered || ! initialSeen || updated) return;
+    ad.updateTXTRecord({value: '2'});
+    updated = true;
+    setTimeout(function() {
+      if ( ! finished) browser2.start();
+    }, 3000);
+  }
+
+  browser.on('serviceChanged', function(service) {
+    if (finished || updated) return;
+    t.strictEqual(checkTxtRecord(service), '1',
+        "'txtRecord' doesn't match the initial value");
+    if ( ! initialSeen) {
+      initialSeen = true;
+      browser.stop();
+      updateIfReady();
+    }
+  });
+
+  browser2.on('serviceChanged', function(service) {
+    if (finished) return;
+    var value = checkTxtRecord(service);
+    if (service.networkInterface === nif.loopbackName()) {
+      t.strictEqual(value, '2',
+          "'txtRecord' must be updated on the loopback interface");
+    } else {
+      t.ok(value === '1' || value === '2',
+          "'txtRecord' must have the initial or the updated value");
+    }
+    if (value === '2') {
+      finish();
+    }
+  });
 
   browser.start();
 
@@ -289,13 +315,7 @@ exports['update ad record'] = function(t) {
     if (error) t.fail(error);
     if (registered === false) {
       registered = true;
-      setTimeout(function(){
-        if (ad.serviceRef !== null) {
-          ad.updateTXTRecord({value: '2'});
-          updated = true;
-          setTimeout(function(){browser2.start();}, 3000);
-        }
-      }, 1000);
+      updateIfReady();
     }
   });
   ad.start();
