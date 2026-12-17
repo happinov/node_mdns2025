@@ -29,6 +29,19 @@
       , [ 'OS=="mac"', {
             'defines': [ 'HAVE_DNSSERVICEGETADDRINFO' ]
         }]
+        # node's common.gypi only sets ARCHS for ia32, x64 and arm64. Without
+        # this, '--arch=universal' (e.g. 'electron-rebuild -a universal')
+        # silently falls back to gyp's default: x86_64 only.
+      , [ 'OS=="mac" and target_arch=="universal"', {
+            # gyp's make generator doesn't handle several ARCHS: let clang
+            # build and link a fat binary directly.
+            'xcode_settings': {
+                'ARCHS': [ 'arm64' ]
+              , 'OTHER_CFLAGS': [ '-arch x86_64' ]
+              , 'OTHER_CPLUSPLUSFLAGS': [ '-arch x86_64' ]
+              , 'OTHER_LDFLAGS': [ '-arch x86_64' ]
+            }
+        }]
       , ['OS=="freebsd"', {
             'include_dirs': [ '/usr/local/include' ]
           , 'libraries': [ '-L/usr/local/lib' ]
