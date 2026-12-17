@@ -1,6 +1,6 @@
 {
   "name": "mdns2025",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "multicast DNS service discovery",
   "main": "./lib/mdns.js",
   "files": [
