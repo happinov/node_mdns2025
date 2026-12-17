@@ -1,36 +1,34 @@
 #include "mdns.hpp"
 
-#include <node_buffer.h>
-
 #include "mdns_utils.hpp"
 #include "txt_record_ref.hpp"
 
-using namespace v8;
-using namespace node;
-
 namespace node_mdns {
 
-NAN_METHOD(TXTRecordCreate) {
+Napi::Value
+TXTRecordCreate(const Napi::CallbackInfo & info) {
+    Napi::Env env = info.Env();
     if (argumentCountMismatch(info, 2)) {
         return throwArgumentCountMismatchException(info, 2);
     }
-    if ( ! info[0]->IsObject() || ! TxtRecordRef::HasInstance(ToObject(info[0]))) {
-        return throwTypeError("argument 1 must be a TXTRecordRef object");
+    if ( ! TxtRecordRef::HasInstance(env, info[0])) {
+        return throwTypeError(env, "argument 1 must be a TXTRecordRef object");
     }
 
     void * buffer = NULL;
     uint16_t buffer_length = 0;
-    if ( ! info[1]->IsUndefined() && ! info[1]->IsNull()) {
-        if ( ! info[1]->IsObject() || ! Buffer::HasInstance(ToObject(info[1]))) {
-            return throwTypeError("argument 1 must be a buffer");
+    if ( ! isNullOrUndefined(info[1])) {
+        if ( ! info[1].IsBuffer()) {
+            return throwTypeError(env, "argument 1 must be a buffer");
         }
-        Local<Object> buffer_object = ToObject(info[1]);
-        buffer = Buffer::Data(buffer_object);
-        buffer_length = Buffer::Length(buffer_object);
+        Napi::Buffer<char> buffer_object = info[1].As<Napi::Buffer<char> >();
+        buffer = buffer_object.Data();
+        buffer_length = static_cast<uint16_t>(buffer_object.Length());
     }
 
-    TxtRecordRef * ref = Nan::ObjectWrap::Unwrap<TxtRecordRef>(ToObject(info[0]));
-    TXTRecordCreate( & ref->GetTxtRecordRef(), buffer_length, buffer);
+    TxtRecordRef * ref = TxtRecordRef::FromValue(info[0]);
+    ref->Create(buffer_length, buffer);
+    return env.Undefined();
 }
 
 } // end of namespace node_mdns

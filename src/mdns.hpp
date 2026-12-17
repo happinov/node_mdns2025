@@ -8,27 +8,24 @@
 # pragma warning( disable: 4251 )
 #endif
 
-#include <node.h>
-#include "nan.h"
+#include <napi.h>
 
 #ifdef WIN32
 # pragma warning( pop )
 #endif
 
-#ifndef NODE_VERSION_AT_LEAST
-# include <node_version.h>
-#endif
-
-// XXX It would be better to test UV_VERSION_MAJOR and UV_VERSION_MINOR.
-//     However, libuv didn't bump the version when uv_poll_t was introduced.
-#if NODE_VERSION_AT_LEAST(0, 7, 9)
-# define NODE_MDNS_USE_SOCKET_WATCHER
-//# warning Using SocketWatcher
-#else
-//# warning Using IOWatcher
-#endif
-
-
 #include <dns_sd.h>
+
+namespace node_mdns {
+
+// Per-environment data (one instance per Node.js environment, worker or
+// Electron context), so that the addon is context-aware.
+struct AddonData {
+    Napi::FunctionReference serviceRefConstructor;
+    Napi::FunctionReference txtRecordRefConstructor;
+    Napi::FunctionReference socketWatcherConstructor;
+};
+
+} // end of namespace node_mdns
 
 #endif // NODE_MDNS_INCLUDED

@@ -1,27 +1,32 @@
 #ifndef NODE_MDNS_SOCKET_WATCHER_INCLUDED
 #define NODE_MDNS_SOCKET_WATCHER_INCLUDED
 
+#include <uv.h>
+
 namespace node_mdns {
 
-class SocketWatcher : public Nan::ObjectWrap {
+class SocketWatcher : public Napi::ObjectWrap<SocketWatcher> {
     public:
-        SocketWatcher();
+        explicit SocketWatcher(const Napi::CallbackInfo & info);
+        ~SocketWatcher();
 
-        static void Initialize(v8::Local<v8::Object> target);
+        static Napi::Function Initialize(Napi::Env env, AddonData * data);
 
     private:
-        uv_poll_t* poll_;
+        uv_poll_t * poll_;
         int fd_;
         int events_;
+        bool referenced_;
+        napi_async_context async_context_;
 
-        static NAN_METHOD(New);
-        static NAN_METHOD(Set);
-        static NAN_METHOD(Start);
-        static NAN_METHOD(Stop);
-        
+        Napi::Value Set(const Napi::CallbackInfo & info);
+        Napi::Value Start(const Napi::CallbackInfo & info);
+        Napi::Value Stop(const Napi::CallbackInfo & info);
+
         void Start();
         void Stop();
-        static void Callback(uv_poll_t *w, int status, int events);
+        static void Callback(uv_poll_t * w, int status, int events);
+        static void OnClose(uv_handle_t * handle);
 };
 
 } // end of namespace node_mdns

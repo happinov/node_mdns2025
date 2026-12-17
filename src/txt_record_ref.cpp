@@ -1,37 +1,57 @@
 #include "mdns.hpp"
 
-#include "txt_record_ref.hpp"
+#include <string.h>
 
-using namespace v8;
+#include "txt_record_ref.hpp"
 
 namespace node_mdns {
 
-Nan::Persistent<FunctionTemplate> TxtRecordRef::constructor_template;
-
-TxtRecordRef::TxtRecordRef() :
-    ref_()
+TxtRecordRef::TxtRecordRef(const Napi::CallbackInfo & info) :
+    Napi::ObjectWrap<TxtRecordRef>(info), created_(false)
 {
+    memset(& ref_, 0, sizeof(ref_));
 }
 
 TxtRecordRef::~TxtRecordRef() {
-    TXTRecordDeallocate( & ref_);
+    Deallocate();
 }
 
 void
-TxtRecordRef::Initialize(Local<Object> target) {
-    Local<FunctionTemplate> t = Nan::New<FunctionTemplate>(New);
-    constructor_template.Reset(t);
-    t->InstanceTemplate()->SetInternalFieldCount(1);
-    t->SetClassName(Nan::New("TXTRecordRef").ToLocalChecked());
-
-    Nan::Set(target, Nan::New("TXTRecordRef").ToLocalChecked(),
-            Nan::GetFunction(t).ToLocalChecked());
+TxtRecordRef::Create(uint16_t bufferLength, void * buffer) {
+    Deallocate();
+    TXTRecordCreate( & ref_, bufferLength, buffer);
+    created_ = true;
 }
 
-NAN_METHOD(TxtRecordRef::New) {
-    TxtRecordRef * o = new TxtRecordRef();
-    o->Wrap(info.Holder());
-    info.GetReturnValue().Set(info.This());
+void
+TxtRecordRef::Deallocate() {
+    // Guard against double free (explicit TXTRecordDeallocate() then GC).
+    if (created_) {
+        TXTRecordDeallocate( & ref_);
+        memset(& ref_, 0, sizeof(ref_));
+        created_ = false;
+    }
+}
+
+Napi::Function
+TxtRecordRef::Initialize(Napi::Env env, AddonData * data) {
+    Napi::Function constructor = DefineClass(env, "TXTRecordRef", {});
+    data->txtRecordRefConstructor = Napi::Persistent(constructor);
+    return constructor;
+}
+
+bool
+TxtRecordRef::HasInstance(Napi::Env env, const Napi::Value & value) {
+    if ( ! value.IsObject()) return false;
+    AddonData * data = env.GetInstanceData<AddonData>();
+    bool result = false;
+    napi_instanceof(env, value, data->txtRecordRefConstructor.Value(), & result);
+    return result;
+}
+
+TxtRecordRef *
+TxtRecordRef::FromValue(const Napi::Value & value) {
+    return Unwrap(value.As<Napi::Object>());
 }
 
 } // end of namespace node_mdns

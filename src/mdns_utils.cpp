@@ -6,21 +6,17 @@
 
 namespace node_mdns {
 
-using namespace v8;
-
-Local<Value>
-buildException(DNSServiceErrorType error_code) {
+Napi::Value
+buildException(Napi::Env env, DNSServiceErrorType error_code) {
     if (error_code == kDNSServiceErr_NoError) {
-        return Nan::Undefined();
+        return env.Undefined();
     }
 
     std::string error_str("dns service error: ");
     error_str += errorString(error_code);
-    Local<String> error_msg = Nan::New(error_str.c_str()).ToLocalChecked();
-    Local<Value> error_v = Exception::Error(error_msg);
-    Local<Object> error = ToObject(error_v);
-    Nan::Set(error, Nan::New("errorCode").ToLocalChecked(), Nan::New<Integer>(error_code));
-    return error_v;
+    Napi::Object error = Napi::Error::New(env, error_str).Value();
+    error.Set("errorCode", Napi::Number::New(env, error_code));
+    return error;
 }
 
 const char *

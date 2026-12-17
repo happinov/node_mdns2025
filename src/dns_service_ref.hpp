@@ -1,47 +1,50 @@
 #ifndef NODE_MDNS_SERVICE_REF_INCLUDED
 #define NODE_MDNS_SERVICE_REF_INCLUDED
 
-#include <fcntl.h>
+#include <vector>
 
 namespace node_mdns {
 
-class ServiceRef : public Nan::ObjectWrap {
+class ServiceRef : public Napi::ObjectWrap<ServiceRef> {
     public:
-        ServiceRef();
+        explicit ServiceRef(const Napi::CallbackInfo & info);
         ~ServiceRef();
 
-        static void Initialize(v8::Local<v8::Object> target);
-        static NAN_METHOD(New);
+        static Napi::Function Initialize(Napi::Env env, AddonData * data);
+
+        static bool HasInstance(Napi::Env env, const Napi::Value & value);
+        static ServiceRef * FromValue(const Napi::Value & value);
 
         bool IsInitialized() const;
 
-        static bool HasInstance(v8::Local<v8::Value> value);
-
-        void SetCallback(v8::Local<v8::Function> callback);
-        v8::Local<v8::Function> GetCallback() const;
-
+        void SetCallback(const Napi::Function & callback);
+        bool HasCallback() const;
 
         DNSServiceRef & GetServiceRef();
         void SetServiceRef(DNSServiceRef ref);
 
-        v8::Local<v8::Value> GetContext();
-        void SetContext(v8::Local<v8::Value> context);
+        Napi::Value GetContext();
+        void SetContext(const Napi::Value & context);
 
-        v8::Local<v8::Object> GetThis();
-        void SetThis(v8::Local<v8::Object> This);
+        // The receiver of the callbacks. Only valid during a call to
+        // DNSServiceProcessResult(), which is where the callbacks are invoked.
+        void SetThis(napi_value This);
+
+        // Invoke the JS callback. Must be called from inside a HandleScope.
+        void InvokeCallback(const std::vector<napi_value> & args);
 
         bool SetSocketFlags();
 
     private:
-        static NAN_GETTER(fd_getter);
-        static NAN_GETTER(initialized_getter);
+        Napi::Value GetFd(const Napi::CallbackInfo & info);
+        Napi::Value GetInitialized(const Napi::CallbackInfo & info);
 
         DNSServiceRef ref_;
-        Nan::Persistent<v8::Function> callback_;
-        v8::Local<v8::Object>        this_;
-        Nan::Persistent<v8::Value>    context_;
-
-        static Nan::Persistent<v8::FunctionTemplate> constructor_template;
+        Napi::FunctionReference callback_;
+        napi_value this_;
+        // Holds the context value in an object, since references to
+        // primitive values are not supported by older Node-API versions.
+        Napi::ObjectReference context_holder_;
 };
 
 } // end of namespace node_mdns

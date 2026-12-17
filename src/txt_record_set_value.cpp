@@ -1,51 +1,50 @@
 #include "mdns.hpp"
 
-#include <node_buffer.h>
-
 #include "mdns_utils.hpp"
 #include "txt_record_ref.hpp"
 
-using namespace v8;
-using namespace node;
-
 namespace node_mdns {
 
-size_t length(Local<Value> v) {
-    if (v->IsString()) {
-        return Utf8Length(v);
-    } else if (Buffer::HasInstance(v)) {
-        return Buffer::Length(ToObject(v));
-    } else {
-        return 0;
-    }
-}
-
-NAN_METHOD(TXTRecordSetValue) {
+Napi::Value
+TXTRecordSetValue(const Napi::CallbackInfo & info) {
+    Napi::Env env = info.Env();
     if (argumentCountMismatch(info, 3)) {
         return throwArgumentCountMismatchException(info, 3);
     }
-    if ( ! info[0]->IsObject() || ! TxtRecordRef::HasInstance(ToObject(info[0]))) {
-        return throwTypeError("argument 1 must be a TXTRecordRef object");
+    if ( ! TxtRecordRef::HasInstance(env, info[0])) {
+        return throwTypeError(env, "argument 1 must be a TXTRecordRef object");
     }
-    TxtRecordRef * ref = Nan::ObjectWrap::Unwrap<TxtRecordRef>(ToObject(info[0]));
+    TxtRecordRef * ref = TxtRecordRef::FromValue(info[0]);
 
-    if ( ! info[1]->IsString()) {
-        return throwTypeError("argument 1 must be a string (key)");
+    if ( ! info[1].IsString()) {
+        return throwTypeError(env, "argument 1 must be a string (key)");
     }
-    Nan::Utf8String key(info[1]);
-    
-    if ( ! (info[2]->IsNull() || info[2]->IsUndefined() ||
-        Buffer::HasInstance(info[2]) || info[2]->IsString())) {
-        return throwTypeError("argument 1 must be null, undefined, a buffer or a string (value)");
+    std::string key = ToUtf8(info[1]);
+
+    std::string string_value;
+    const void * value = NULL;
+    size_t value_length = 0;
+    if (isNullOrUndefined(info[2])) {
+        // no value
+    } else if (info[2].IsString()) {
+        string_value = ToUtf8(info[2]);
+        value = string_value.data();
+        value_length = string_value.size();
+    } else if (info[2].IsBuffer()) {
+        Napi::Buffer<char> buffer = info[2].As<Napi::Buffer<char> >();
+        value = buffer.Data();
+        value_length = buffer.Length();
+    } else {
+        return throwTypeError(env, "argument 1 must be null, undefined, a buffer or a string (value)");
     }
-    DNSServiceErrorType code = TXTRecordSetValue( & ref->GetTxtRecordRef(), *key,
-            length(info[2]),
-            ((info[2]->IsNull()||info[2]->IsUndefined()) 
-                ? NULL : info[2]->IsString() ? *Nan::Utf8String(info[2]) : Buffer::Data(ToObject(info[2]))));
+
+    DNSServiceErrorType code = TXTRecordSetValue( & ref->GetTxtRecordRef(),
+            key.c_str(), static_cast<uint8_t>(value_length), value);
 
     if (code != kDNSServiceErr_NoError) {
-        return throwMdnsError(code);
+        return throwMdnsError(env, code);
     }
+    return env.Undefined();
 }
 
 } // end of namespace node_mdns

@@ -1,151 +1,165 @@
 #include "mdns.hpp"
 
-// poor mans conditional compilation. is there a better way to do this with gyp?
-#ifdef NODE_MDNS_USE_SOCKET_WATCHER
+#include <string.h>
 
 #include "mdns_utils.hpp"
 #include "socket_watcher.hpp"
 
-#include <string.h> // needed for memset() with node v0.7.9 on Mac OS
-#include <node.h>
-#include <node_version.h>
+namespace node_mdns {
 
-using namespace v8;
+static const napi_property_attributes kMethodAttributes =
+    static_cast<napi_property_attributes>(napi_writable | napi_configurable);
 
-#if ! NODE_VERSION_AT_LEAST(0, 7, 8)
-namespace node {
-
-Local<Value>
-MakeCallback(const Local<Object> object, const Local<Function> callback,
-        int argc, Local<Value> argv[])
+SocketWatcher::SocketWatcher(const Napi::CallbackInfo & info) :
+    Napi::ObjectWrap<SocketWatcher>(info),
+    poll_(NULL), fd_(0), events_(0), referenced_(false), async_context_(NULL)
 {
-    Nan::HandleScope scope;
+    napi_async_init(info.Env(), NULL,
+            Napi::String::New(info.Env(), "SocketWatcher"), & async_context_);
+}
 
-    // TODO Hook for long stack traces to be made here.
+SocketWatcher::~SocketWatcher() {
+    if (poll_ != NULL) {
+        poll_->data = NULL;
+        uv_close(reinterpret_cast<uv_handle_t*>(poll_), OnClose);
+        poll_ = NULL;
+    }
+    if (async_context_ != NULL) {
+        napi_async_destroy(Env(), async_context_);
+        async_context_ = NULL;
+    }
+}
 
-    NanTryCatch try_catch;
-    
-    Local<Value> ret = Nan::MakeCallback(object, callback, argc, info);
+void
+SocketWatcher::OnClose(uv_handle_t * handle) {
+    delete reinterpret_cast<uv_poll_t*>(handle);
+}
 
-    if (try_catch.HasCaught()) {
-        FatalException(try_catch);
+Napi::Function
+SocketWatcher::Initialize(Napi::Env env, AddonData * data) {
+    Napi::Function constructor = DefineClass(env, "SocketWatcher", {
+        // writable and configurable, like methods created by NAN / V8
+        // templates (they may be overridden, e.g. in tests).
+        InstanceMethod<&SocketWatcher::Set>("set", kMethodAttributes),
+        InstanceMethod<&SocketWatcher::Start>("start", kMethodAttributes),
+        InstanceMethod<&SocketWatcher::Stop>("stop", kMethodAttributes),
+    });
+    data->socketWatcherConstructor = Napi::Persistent(constructor);
+    return constructor;
+}
+
+Napi::Value
+SocketWatcher::Start(const Napi::CallbackInfo & info) {
+    Start();
+    return info.Env().Undefined();
+}
+
+void
+SocketWatcher::Start() {
+    if (poll_ == NULL) {
+        uv_loop_t * loop = NULL;
+        if (napi_get_uv_event_loop(Env(), & loop) != napi_ok || loop == NULL) {
+            throwError(Env(), "failed to get the event loop");
+            return;
+        }
+        uv_poll_t * poll = new uv_poll_t;
+        memset(poll, 0, sizeof(uv_poll_t));
+        int r = uv_poll_init_socket(loop, poll, fd_);
+        if (r != 0) {
+            delete poll;
+            throwError(Env(), (std::string("failed to watch socket: ") +
+                        uv_strerror(r)).c_str());
+            return;
+        }
+        poll->data = this;
+        poll_ = poll;
+    }
+
+    // Keep the JS object alive while the socket is being watched.
+    if ( ! referenced_) {
+        Ref();
+        referenced_ = true;
+    }
+
+    if ( ! uv_is_active(reinterpret_cast<uv_handle_t*>(poll_))) {
+        uv_poll_start(poll_, events_, & SocketWatcher::Callback);
+    }
+}
+
+void
+SocketWatcher::Callback(uv_poll_t * w, int status, int revents) {
+    SocketWatcher * watcher = static_cast<SocketWatcher*>(w->data);
+    if ( ! watcher) return;
+
+    Napi::Env env = watcher->Env();
+    Napi::HandleScope scope(env);
+
+    Napi::Object self = watcher->Value();
+    Napi::Value callback_v = self.Get("callback");
+    if ( ! callback_v.IsFunction()) {
+        watcher->Stop();
         return;
     }
 
-    info.GetReturnValue().Set(ret);
+    napi_value argv[2];
+    argv[0] = Napi::Boolean::New(env, (revents & UV_READABLE) != 0);
+    argv[1] = Napi::Boolean::New(env, (revents & UV_WRITABLE) != 0);
+
+    napi_value result;
+    napi_status s = napi_make_callback(env, watcher->async_context_, self,
+            callback_v, 2, argv, & result);
+    if (s != napi_ok && env.IsExceptionPending()) {
+        // Same as an exception thrown from any other event loop callback.
+        napi_value error;
+        napi_get_and_clear_last_exception(env, & error);
+        napi_fatal_exception(env, error);
+    }
 }
 
-}  // end of namespace node
-#endif
+Napi::Value
+SocketWatcher::Stop(const Napi::CallbackInfo & info) {
+    Stop();
+    return info.Env().Undefined();
+}
 
-namespace node_mdns {
+void
+SocketWatcher::Stop() {
+    if (poll_ != NULL) {
+        uv_poll_stop(poll_);
+    }
+    if (referenced_) {
+        Unref();
+        referenced_ = false;
+    }
+}
 
-    SocketWatcher::SocketWatcher() : poll_(NULL), fd_(0), events_(0) {
+Napi::Value
+SocketWatcher::Set(const Napi::CallbackInfo & info) {
+    Napi::Env env = info.Env();
+    if ( ! IsInt32(info[0])) {
+        return throwTypeError(env, "First arg should be a file descriptor.");
+    }
+    int fd = ToInt32(info[0]);
+    if ( ! info[1].IsBoolean()) {
+        return throwTypeError(env, "Second arg should be a boolean (readable).");
+    }
+    int events = 0;
+
+    if (info[1].As<Napi::Boolean>().Value()) events |= UV_READABLE;
+
+    if ( ! info[2].IsBoolean()) {
+        return throwTypeError(env, "Third arg should be a boolean (writable).");
     }
 
-    void
-    SocketWatcher::Initialize(Local<Object> target) {
-        Local<FunctionTemplate> t = Nan::New<FunctionTemplate>(New);
+    if (info[2].As<Napi::Boolean>().Value()) events |= UV_WRITABLE;
 
-        Local<String> symbol = Nan::New("SocketWatcher").ToLocalChecked();
-        t->SetClassName(symbol);
-        t->InstanceTemplate()->SetInternalFieldCount(1);
-
-        Nan::SetPrototypeMethod(t, "set", SocketWatcher::Set);
-        Nan::SetPrototypeMethod(t, "start", SocketWatcher::Start);
-        Nan::SetPrototypeMethod(t, "stop", SocketWatcher::Stop);
-
-        Nan::Set(target, symbol, Nan::GetFunction(t).ToLocalChecked());
+    if (poll_ != NULL) {
+        return throwError(env, "SocketWatcher is already started");
     }
 
-    NAN_METHOD(SocketWatcher::Start) {
-        SocketWatcher *watcher = Nan::ObjectWrap::Unwrap<SocketWatcher>(info.Holder());
-        watcher->Start();
-    }
-
-    void
-    SocketWatcher::Start() {
-        if (poll_ == NULL) {
-            poll_ = new uv_poll_t;
-            memset(poll_,0,sizeof(uv_poll_t));
-            poll_->data = this;
-            uv_poll_init_socket(uv_default_loop(), poll_, fd_);
-
-            Ref();
-        }
-
-        if (!uv_is_active((uv_handle_t*)poll_)) {
-            uv_poll_start(poll_, events_, &SocketWatcher::Callback);
-        }
-    }
-
-    void
-    SocketWatcher::Callback(uv_poll_t *w, int status, int revents) {
-        Nan::HandleScope scope;
-
-        SocketWatcher *watcher = static_cast<SocketWatcher*>(w->data);
-        assert(w == watcher->poll_);
-
-        Local<Value> callback_v = Nan::Get(watcher->handle(), Nan::New("callback").ToLocalChecked()).ToLocalChecked();
-        if (!callback_v->IsFunction()) {
-            watcher->Stop();
-            return;
-        }
-
-        Local<Function> callback = Local<Function>::Cast(callback_v);
-
-        Local<Value> argv[2];
-        argv[0] = revents & UV_READABLE ? Nan::True() : Nan::False();
-        argv[1] = revents & UV_WRITABLE ? Nan::True() : Nan::False();
-
-        Nan::AsyncResource asyncResource(LOC(__FILE__, __LINE__));
-        asyncResource.runInAsyncScope(watcher->handle(), callback, 2, argv);
-    }
-
-    NAN_METHOD(SocketWatcher::Stop) {
-        SocketWatcher *watcher = Nan::ObjectWrap::Unwrap<SocketWatcher>(info.Holder());
-        watcher->Stop();
-    }
-
-    void
-    SocketWatcher::Stop() {
-        if (poll_ != NULL) {
-            uv_poll_stop(poll_);
-            Unref();
-        }
-    }
-
-    NAN_METHOD(SocketWatcher::New) {
-        SocketWatcher *s = new SocketWatcher();
-        s->Wrap(info.This());
-        info.GetReturnValue().Set(info.This());
-    }
-
-    NAN_METHOD(SocketWatcher::Set) {
-        SocketWatcher *watcher = Nan::ObjectWrap::Unwrap<SocketWatcher>(info.Holder());
-        if (!info[0]->IsInt32()) {
-            return Nan::ThrowTypeError("First arg should be a file descriptor.");
-        }
-        int fd = Nan::To<int32_t>(info[0]).FromJust();
-        if (!info[1]->IsBoolean()) {
-            return Nan::ThrowTypeError("Second arg should be a boolean (readable).");
-        }
-        int events = 0;
-
-        if (info[1]->IsTrue()) events |= UV_READABLE;
-
-        if (!info[2]->IsBoolean()) {
-            return Nan::ThrowTypeError("Third arg should be a boolean (writable).");
-        }
-
-        if (info[2]->IsTrue()) events |= UV_WRITABLE;
-
-        assert(watcher->poll_ == NULL);
-
-        watcher->fd_ = fd;
-        watcher->events_ = events;
-    }
+    fd_ = fd;
+    events_ = events;
+    return env.Undefined();
+}
 
 } // end of namespace node_mdns
-
-#endif // NODE_MDNS_USE_SOCKET_WATCHER

@@ -2,98 +2,106 @@
 #define NODE_MDNS_UTILS_INCLUDED
 
 #include <sstream>
+#include <string>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdint.h>
 
 namespace node_mdns {
 
 const char * errorString(DNSServiceErrorType error);
-v8::Local<v8::Value> buildException(DNSServiceErrorType error_code);
+Napi::Value buildException(Napi::Env env, DNSServiceErrorType error_code);
 
 inline
-void
-throwError(const char * message) {
-    Nan::ThrowError( Nan::Error(message) );
+Napi::Value
+throwError(Napi::Env env, const char * message) {
+    Napi::Error::New(env, message).ThrowAsJavaScriptException();
+    return env.Undefined();
 }
 
 inline
-void
-throwTypeError(const char * message) {
-    Nan::ThrowTypeError( message );
+Napi::Value
+throwTypeError(Napi::Env env, const char * message) {
+    Napi::TypeError::New(env, message).ThrowAsJavaScriptException();
+    return env.Undefined();
 }
 
 inline
-void
-throwMdnsError(DNSServiceErrorType error_code) {
-    Nan::ThrowError( buildException(error_code) );
+Napi::Value
+throwMdnsError(Napi::Env env, DNSServiceErrorType error_code) {
+    // An exception thrown by a JS callback takes precedence.
+    if ( ! env.IsExceptionPending()) {
+        napi_throw(env, buildException(env, error_code));
+    }
+    return env.Undefined();
 }
 
 inline
 bool
-argumentCountMismatch(Nan::NAN_METHOD_ARGS_TYPE info, int expectedCount) {
+argumentCountMismatch(const Napi::CallbackInfo & info, size_t expectedCount) {
     return info.Length() != expectedCount;
 }
 
 inline
-void
-throwArgumentCountMismatchException(Nan::NAN_METHOD_ARGS_TYPE info, size_t expectedCount) {
+Napi::Value
+throwArgumentCountMismatchException(const Napi::CallbackInfo & info, size_t expectedCount) {
     std::ostringstream msg;
-    msg << "argument count mismatch: expected " << expectedCount 
+    msg << "argument count mismatch: expected " << expectedCount
         << ", but got " <<  info.Length() << " arguments.";
-    return throwError(msg.str().c_str());
+    return throwError(info.Env(), msg.str().c_str());
 }
 
 inline
-v8::Local<v8::Value>
-stringOrUndefined(const char * str) {
+Napi::Value
+stringOrUndefined(Napi::Env env, const char * str) {
     if (str) {
-        return Nan::New<v8::String>(str).ToLocalChecked();
+        return Napi::String::New(env, str);
     } else {
-        return Nan::Undefined();
+        return env.Undefined();
     }
 }
 
 inline
-v8::Local<v8::Object>
-ToObject(v8::Local<v8::Value> v) {
-  return v->ToObject(v8::Isolate::GetCurrent()->GetCurrentContext()).ToLocalChecked();
+bool
+isNullOrUndefined(const Napi::Value & v) {
+    return v.IsNull() || v.IsUndefined();
+}
+
+// Equivalents of v8::Value::IsInt32() / IsUint32()
+inline
+bool
+IsInt32(const Napi::Value & v) {
+    if ( ! v.IsNumber()) return false;
+    double d = v.As<Napi::Number>().DoubleValue();
+    return d >= INT32_MIN && d <= INT32_MAX && d == static_cast<double>(static_cast<int32_t>(d));
+}
+
+inline
+bool
+IsUint32(const Napi::Value & v) {
+    if ( ! v.IsNumber()) return false;
+    double d = v.As<Napi::Number>().DoubleValue();
+    return d >= 0 && d <= UINT32_MAX && d == static_cast<double>(static_cast<uint32_t>(d));
 }
 
 inline
 int32_t
-ToInt32(v8::Local<v8::Value> v) {
-  v8::Local<v8::Context> ctx = v8::Isolate::GetCurrent()->GetCurrentContext();
-  return v->ToInt32(ctx).ToLocalChecked()->Value();
+ToInt32(const Napi::Value & v) {
+    return v.As<Napi::Number>().Int32Value();
 }
 
 inline
 uint32_t
-ToUint32(v8::Local<v8::Value> v) {
-  v8::Local<v8::Context> ctx = v8::Isolate::GetCurrent()->GetCurrentContext();
-  return v->ToUint32(ctx).ToLocalChecked()->Value();
+ToUint32(const Napi::Value & v) {
+    return v.As<Napi::Number>().Uint32Value();
 }
 
 inline
-v8::Local<v8::String>
-ToString(v8::Local<v8::Value> v) {
-  v8::Local<v8::Context> ctx = v8::Isolate::GetCurrent()->GetCurrentContext();
-  return v->ToString(ctx).ToLocalChecked();
-}
-
-inline
-int
-Utf8Length(v8::Local<v8::Value> v) {
-#if (NODE_MODULE_VERSION >= 137) // Node 24+: Utf8Length() is deprecated, then removed in Node 26 (V8 14)
-  return static_cast<int>(ToString(v)->Utf8LengthV2(v8::Isolate::GetCurrent()));
-#elif (NODE_MODULE_VERSION >= NODE_11_0_MODULE_VERSION)
-  return ToString(v)->Utf8Length(v8::Isolate::GetCurrent());
-#else
-  return ToString(v)->Utf8Length();
-#endif
+std::string
+ToUtf8(const Napi::Value & v) {
+    return v.As<Napi::String>().Utf8Value();
 }
 
 } // end of namespace node_mdns
 
-#define LOC(file, line) \
-  (file ":" NAN_STRINGIZE(line))
 #endif // NODE_MDNS_UTILS_INCLUDED

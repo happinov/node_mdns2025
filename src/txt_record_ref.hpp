@@ -5,29 +5,24 @@
 
 namespace node_mdns {
 
-class TxtRecordRef : public Nan::ObjectWrap {
+class TxtRecordRef : public Napi::ObjectWrap<TxtRecordRef> {
     public:
-        TxtRecordRef();
+        explicit TxtRecordRef(const Napi::CallbackInfo & info);
         ~TxtRecordRef();
 
-        static void Initialize(v8::Local<v8::Object> target);
-        static NAN_METHOD(New);
+        static Napi::Function Initialize(Napi::Env env, AddonData * data);
 
-        //inline bool IsInitialized() const { return ref_ != NULL; }
-
-        static inline bool HasInstance(v8::Local<v8::Value> value) {
-            if ( ! value->IsObject() ) return false;
-            v8::Local<v8::Object> object = ToObject(value);
-            return Nan::New(constructor_template)->HasInstance( object );
-        }
+        static bool HasInstance(Napi::Env env, const Napi::Value & value);
+        static TxtRecordRef * FromValue(const Napi::Value & value);
 
         TXTRecordRef & GetTxtRecordRef() { return ref_; }
-        void SetTxtRecordRef(TXTRecordRef ref) { ref_ = ref; }
+
+        void Create(uint16_t bufferLength, void * buffer);
+        void Deallocate();
 
     private:
         TXTRecordRef ref_;
-
-        static Nan::Persistent<v8::FunctionTemplate> constructor_template;
+        bool created_;
 };
 
 } // end of namespace node_mdns

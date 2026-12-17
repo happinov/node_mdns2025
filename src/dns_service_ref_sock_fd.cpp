@@ -1,32 +1,29 @@
 #include "mdns.hpp"
 
-#include <v8.h>
-
 #include "mdns_utils.hpp"
 #include "dns_service_ref.hpp"
 
-using namespace v8;
-using namespace node;
-
 namespace node_mdns {
 
-NAN_METHOD(DNSServiceRefSockFD) {
+Napi::Value
+DNSServiceRefSockFD(const Napi::CallbackInfo & info) {
+    Napi::Env env = info.Env();
     if (argumentCountMismatch(info, 1)) {
         return throwArgumentCountMismatchException(info, 1);
     }
-    if ( ! info[0]->IsObject() || ! ServiceRef::HasInstance(ToObject(info[0]))) {
-      return throwTypeError("argument 1 must be a DNSServiceRef object");
+    if ( ! ServiceRef::HasInstance(env, info[0])) {
+      return throwTypeError(env, "argument 1 must be a DNSServiceRef object");
     }
 
-    ServiceRef * ref = Nan::ObjectWrap::Unwrap<ServiceRef>(ToObject(info[0]));
+    ServiceRef * ref = ServiceRef::FromValue(info[0]);
     if ( ! ref->IsInitialized()) {
-      return throwError("DNSServiceRef is not initialized");
+      return throwError(env, "DNSServiceRef is not initialized");
     }
     int fd = DNSServiceRefSockFD( ref->GetServiceRef());
     if (fd == -1) {
-      return throwError("failed to get socket file descriptor");
+      return throwError(env, "failed to get socket file descriptor");
     }
-    info.GetReturnValue().Set( Nan::New<Integer>( fd ));
+    return Napi::Number::New(env, fd);
 }
 
 } // end of namespace node_mdns

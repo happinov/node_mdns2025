@@ -46,7 +46,9 @@
                          ]
         }]
       ]
-    , "include_dirs": [ "<!(node -e \"require('nan')\")" ]
+    , 'include_dirs': [ "<!(node -p \"require('node-addon-api').include_dir\")" ]
+    # Node-API: ABI-stable across Node.js versions, Electron and other runtimes.
+    , 'defines': [ 'NAPI_VERSION=6', 'NAPI_DISABLE_CPP_EXCEPTIONS' ]
     # The following breaks the debug build, so just ignore the warning for now.
     #, 'msbuild_settings': {
     #    'ClCompile': { 'ExceptionHandling': 'Sync' }

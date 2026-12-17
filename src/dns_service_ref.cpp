@@ -3,69 +3,59 @@
 #include "dns_service_ref.hpp"
 #include "mdns_utils.hpp"
 
-using namespace v8;
-
 namespace node_mdns {
 
-Nan::Persistent<FunctionTemplate> ServiceRef::constructor_template;
-
-ServiceRef::ServiceRef() : ref_(), callback_(), context_() {}
+ServiceRef::ServiceRef(const Napi::CallbackInfo & info)
+    : Napi::ObjectWrap<ServiceRef>(info), ref_(NULL), this_(NULL)
+{
+    if (argumentCountMismatch(info, 0)) {
+        throwArgumentCountMismatchException(info, 0);
+    }
+}
 
 ServiceRef::~ServiceRef() {
     // First, dispose the serice ref. This cancels all asynchronous operations.
     if (ref_) {
         DNSServiceRefDeallocate(ref_);
+        ref_ = NULL;
     }
-    // Then release the js objects.
-    if ( ! callback_.IsEmpty()) {
-        callback_.Reset();
-    }
-    if ( ! context_.IsEmpty()) {
-        context_.Reset();
-    }
+    // The js objects are released by the reference destructors.
 }
 
-void
-ServiceRef::Initialize(Local<Object> target) {
-    Local<FunctionTemplate> t = Nan::New<FunctionTemplate>(New);
-    constructor_template.Reset(t);
-    t->InstanceTemplate()->SetInternalFieldCount(1);
-    t->SetClassName(Nan::New("DNSServiceRef").ToLocalChecked());
-
-    Nan::SetAccessor(t->InstanceTemplate(), Nan::New("fd").ToLocalChecked(), fd_getter);
-    Nan::SetAccessor(t->InstanceTemplate(), Nan::New("initialized").ToLocalChecked(), initialized_getter);
-    Nan::Set(target, Nan::New("DNSServiceRef").ToLocalChecked(), Nan::GetFunction(t).ToLocalChecked());
+Napi::Function
+ServiceRef::Initialize(Napi::Env env, AddonData * data) {
+    Napi::Function constructor = DefineClass(env, "DNSServiceRef", {
+        InstanceAccessor<&ServiceRef::GetFd>("fd"),
+        InstanceAccessor<&ServiceRef::GetInitialized>("initialized"),
+    });
+    data->serviceRefConstructor = Napi::Persistent(constructor);
+    return constructor;
 }
 
-NAN_METHOD(ServiceRef::New) {
-    if (argumentCountMismatch(info, 0)) {
-        return throwArgumentCountMismatchException(info, 0);
-    }
-    ServiceRef * o = new ServiceRef();
-    o->Wrap(info.Holder());
-    info.GetReturnValue().Set(info.This());
+bool
+ServiceRef::HasInstance(Napi::Env env, const Napi::Value & value) {
+    if ( ! value.IsObject()) return false;
+    AddonData * data = env.GetInstanceData<AddonData>();
+    bool result = false;
+    napi_instanceof(env, value, data->serviceRefConstructor.Value(), & result);
+    return result;
+}
+
+ServiceRef *
+ServiceRef::FromValue(const Napi::Value & value) {
+    return Unwrap(value.As<Napi::Object>());
 }
 
 bool
 ServiceRef::IsInitialized() const { return ref_ != NULL; }
 
-bool
-ServiceRef::HasInstance(v8::Local<v8::Value> value) {
-  if ( ! value->IsObject() ) return false;
-  v8::Local<v8::Object> object = ToObject(value);
-  return Nan::New(constructor_template)->HasInstance( object );
-}
-
 void
-ServiceRef::SetCallback(v8::Local<v8::Function> callback) {
-  if ( ! callback_.IsEmpty()) {
-    callback_.Reset();
-  }
-  callback_.Reset<v8::Function>(callback);
+ServiceRef::SetCallback(const Napi::Function & callback) {
+    callback_ = Napi::Persistent(callback);
 }
 
-v8::Local<v8::Function>
-ServiceRef::GetCallback() const { return Nan::New(callback_); }
+bool
+ServiceRef::HasCallback() const { return ! callback_.IsEmpty(); }
 
 DNSServiceRef &
 ServiceRef::GetServiceRef() { return ref_; }
@@ -73,22 +63,33 @@ ServiceRef::GetServiceRef() { return ref_; }
 void
 ServiceRef::SetServiceRef(DNSServiceRef ref) { ref_ = ref; }
 
-v8::Local<v8::Value>
-ServiceRef::GetContext() { return Nan::New(context_); }
-
-void
-ServiceRef::SetContext(v8::Local<v8::Value> context) {
-  if ( ! context_.IsEmpty()) {
-    context_.Reset();
-  }
-  context_.Reset<v8::Value>(context);
+Napi::Value
+ServiceRef::GetContext() {
+    if (context_holder_.IsEmpty()) {
+        return Env().Undefined();
+    }
+    return context_holder_.Value().Get("value");
 }
 
-v8::Local<v8::Object>
-ServiceRef::GetThis() { return this_; }
+void
+ServiceRef::SetContext(const Napi::Value & context) {
+    Napi::Object holder = Napi::Object::New(Env());
+    holder.Set("value", context);
+    context_holder_ = Napi::Persistent(holder);
+}
 
 void
-ServiceRef::SetThis(v8::Local<v8::Object> This) { this_ = This; }
+ServiceRef::SetThis(napi_value This) { this_ = This; }
+
+void
+ServiceRef::InvokeCallback(const std::vector<napi_value> & args) {
+    Napi::Env env = Env();
+    // Do not call into JS while an exception thrown by an earlier callback
+    // is pending. It will be rethrown by DNSServiceProcessResult().
+    if (callback_.IsEmpty() || env.IsExceptionPending()) return;
+    napi_value recv = this_ ? this_ : static_cast<napi_value>(env.Undefined());
+    callback_.Call(recv, args);
+}
 
 bool
 ServiceRef::SetSocketFlags() {
@@ -101,22 +102,21 @@ ServiceRef::SetSocketFlags() {
 #endif
 }
 
-NAN_GETTER(ServiceRef::fd_getter) {
-    ServiceRef * service_ref = Nan::ObjectWrap::Unwrap<ServiceRef>(info.This());
+Napi::Value
+ServiceRef::GetFd(const Napi::CallbackInfo & info) {
     int fd = -1;
-    if (service_ref->ref_) {
-        fd = DNSServiceRefSockFD(service_ref->ref_);
+    if (ref_) {
+        fd = DNSServiceRefSockFD(ref_);
         if (fd == -1) {
-            return Nan::ThrowError("DNSServiceRefSockFD() failed");
+            return throwError(info.Env(), "DNSServiceRefSockFD() failed");
         }
     }
-    Local<Integer> v = Nan::New<Integer>(fd);
-    info.GetReturnValue().Set(v);
+    return Napi::Number::New(info.Env(), fd);
 }
 
-NAN_GETTER(ServiceRef::initialized_getter) {
-    ServiceRef * service_ref = Nan::ObjectWrap::Unwrap<ServiceRef>(info.This());
-    info.GetReturnValue().Set(Nan::New<Boolean>(service_ref->IsInitialized()));
+Napi::Value
+ServiceRef::GetInitialized(const Napi::CallbackInfo & info) {
+    return Napi::Boolean::New(info.Env(), IsInitialized());
 }
 
 } // end of namespace node_mdns
