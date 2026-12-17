@@ -3,6 +3,12 @@
   "version": "2.0.0",
   "description": "multicast DNS service discovery",
   "main": "./lib/mdns.js",
+  "files": [
+    "lib/",
+    "src/",
+    "binding.gyp",
+    "CHANGES"
+  ],
   "scripts": {
     "test": "node utils/testrun"
   },
@@ -82,8 +88,10 @@
     }
   ],
   "dependencies": {
-    "bindings": "^1.5.0",
     "node-addon-api": "^8.9.2"
   },
-  "gypfile": true
+  "gypfile": true,
+  "engines": {
+    "node": ">=18"
+  }
 }
