@@ -11,7 +11,7 @@ No new feature will be added so there's no point in submitting requests for any 
 
 * Package: mdns2025
 * Description: multicast DNS service discovery
-* Installation: `npm install mdns` (see below)
+* Installation: `npm install mdns2025` (see below)
 * Documentation: [mdns user guide](http://agnat.github.io/node_mdns/user_guide.html)
 * License: [MIT](http://github.com/agnat/node_mdns/blob/master/LICENSE)
 * Donations: [![Flattr this git repository](http://api.flattr.com/button/flattr-badge-large.png)](https://flattr.com/submit/auto?user_id=agnat&url=https://github.com/agnat/node_mdns&title=node_mdns&tags=github&category=software)
@@ -48,10 +48,10 @@ On Linux and other systems using the avahi daemon the avahi dns_sd compat librar
 
 On Windows you are going to need Apples "Bonjour SDK for Windows". You can download it either from [Apple](https://developer.apple.com/download/more/?=Bonjour%20SDK%20for%20Windows) (registration required) or various unofficial sources. Take your pick. After installing the SDK restart your computer and make sure the `BONJOUR_SDK_HOME` environment variable is set. You'll also need a compiler. Microsoft Visual Studio Express will do. On Windows node >=0.7.9 is required.
 
-mdns is available as a npm package:
+mdns2025 is available as a npm package:
 
 ```sh
-npm install mdns
+npm install mdns2025
 ```
 
 If you want to play with the latest source code, here is a more manual approach:
