@@ -3,6 +3,7 @@
   "version": "2.0.2",
   "description": "multicast DNS service discovery",
   "main": "./lib/mdns.js",
+  "types": "./lib/mdns.d.ts",
   "files": [
     "lib/",
     "src/",
