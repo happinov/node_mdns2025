@@ -1,27 +1,32 @@
-var mdns_test = require('../utils/lib/mdns_test')
+var test = require('node:test')
+  , assert = require('assert')
+  , mdns_test = require('../utils/lib/mdns_test')
   , mdns      = mdns_test.require('mdns')
   ;
 
 //=== DNSServiceRef ===========================================================
 
-exports['DNSServiceEnumerateDomains'] = function(t) {
-  var enumerator = new mdns.MDNSService();
+test('DNSServiceEnumerateDomains', function(t, done) {
+  var enumerator = new mdns.MDNSService()
+    , guard = mdns_test.guard(done)
+    ;
   var timeout = setTimeout(function() {
-    console.log('[SKIPPED] probably running on ahavi');
-    enumerator.stop();
-    t.done()
+    t.skip('probably running on avahi');
+    guard.done();
   }, 10000);
-  function on_enum(sref, flags, iface, error, domain, context) {
-    t.strictEqual(error, mdns.kDNSServiceErr_NoError, "error must be NoError");
-    t.strictEqual(typeof flags, 'number', "'flags' must be of type number");
-    t.strictEqual(typeof iface, 'number', "'iface' must be of type number");
-
-    enumerator.stop();
+  t.after(function() {
     clearTimeout(timeout);
-    t.done();
+    enumerator.stop();
+  });
+  function on_enum(sref, flags, iface, error, domain, context) {
+    assert.strictEqual(error, mdns.kDNSServiceErr_NoError, "error must be NoError");
+    assert.strictEqual(typeof flags, 'number', "'flags' must be of type number");
+    assert.strictEqual(typeof iface, 'number', "'iface' must be of type number");
+
+    guard.done();
   }
   mdns.dns_sd.DNSServiceEnumerateDomains(enumerator.serviceRef,
-      mdns.kDNSServiceFlagsBrowseDomains, 0, on_enum, {some: 'context'});
+      mdns.kDNSServiceFlagsBrowseDomains, 0, guard(on_enum), {some: 'context'});
   enumerator.start();
-}
+});
 

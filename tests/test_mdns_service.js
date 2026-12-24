@@ -1,11 +1,14 @@
-var dns_sd = require('../lib/dns_sd')
+var test = require('node:test')
+  , describe = test.describe
+  , assert = require('assert')
+  , dns_sd = require('../lib/dns_sd')
   , proxyquire =  require('proxyquire')
   ;
 
 //=== MDNSService ===========================================================
 
-module.exports["MDNSService"] = {
-  "DNS errors should propagate": function(test) {
+describe("MDNSService", function() {
+  test("DNS errors should propagate", function(t, done) {
     var message = "Panic!"
     var mock_dns_sd = {
       DNSServiceProcessResult: function() {
@@ -17,13 +20,13 @@ module.exports["MDNSService"] = {
 
     var service = new MDNSService();
     service.on("error", function(error) {
-      test.equal(message, error.message);
+      assert.equal(message, error.message);
 
-      test.done();
+      done();
     });
     service.watcher.start = function() {
       process.nextTick(this.callback.bind(null));
     }
     service.start();
-  }
-}
+  });
+});

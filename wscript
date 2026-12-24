@@ -95,7 +95,7 @@ def distclean(ctx):
       shutil.rmtree('node_modules')
 
 def test(ctx):
-  subprocess.call(['utils/testrun'])
+  subprocess.call(['npm', 'test'])
 
 
 # vim: set filetype=python shiftwidth=2 softtabstop=2 :

@@ -1,21 +1,16 @@
-#!/usr/bin/env node
-
-var mdns_test = require('../utils/lib/mdns_test')
+var test = require('node:test')
+  , assert = require('assert')
+  , mdns_test = require('../utils/lib/mdns_test')
   , mdns      = mdns_test.require('mdns')
   , nif       = require('../lib/network_interface.js')
   , os        = require('os')
   ;
 
-exports['simple browsing'] = function(t) {
-  var timeout = 5000
+test('simple browsing', {timeout: 10000}, function(t, done) {
+  var guard = mdns_test.guard(done)
     , port = 4321
-    , service_type = mdns_test.suffixedServiceType('node-mdns', 'tcp');
+    , service_type = mdns_test.suffixedServiceType('node-mdns', 'tcp')
     ;
-
-  var timeoutId = setTimeout(function() {
-    t.fail("test did not finish within " + (timeout / 1000) + " seconds.");
-    t.done();
-  }, timeout)
 
   var browser = mdns.createBrowser(service_type, {context: {some: 'context'}});
 
@@ -25,163 +20,163 @@ exports['simple browsing'] = function(t) {
         upCount == downCount && 
         changedCount == upCount + downCount)
     {
-      browser.stop();
-      clearTimeout(timeoutId);
-      t.done();
+      guard.done();
     }
   }
 
   var changedCount = 0;
-  browser.on('serviceChanged', function(service, ctx) {
+  browser.on('serviceChanged', guard(function(service, ctx) {
     //console.log("changed:", service);
-    t.strictEqual(typeof service.flags, 'number',
+    assert.strictEqual(typeof service.flags, 'number',
         "'flags' must be a number");
     if (changedCount === 0) {
-      t.ok(service.flags & mdns.kDNSServiceFlagsAdd,
+      assert.ok(service.flags & mdns.kDNSServiceFlagsAdd,
           "'flags' must have kDNSServiceFlagsAdd set");
-      t.strictEqual(typeof service.fullname, 'string',
+      assert.strictEqual(typeof service.fullname, 'string',
           "'fullname' must be a string");
-      t.strictEqual(typeof service.host, 'string',
+      assert.strictEqual(typeof service.host, 'string',
           "'host' must be a string");
-      t.strictEqual(typeof service.port, 'number',
+      assert.strictEqual(typeof service.port, 'number',
           "'port' must be a number");
-      t.strictEqual(service.port, port,
+      assert.strictEqual(service.port, port,
           "'port' must match the advertisement");
 
-      t.ok('addresses' in service, 
+      assert.ok('addresses' in service, 
           "'service' must have a address property");
-      t.ok(Array.isArray(service.addresses),
+      assert.ok(Array.isArray(service.addresses),
           "'addresses' must be an array");
-      t.ok(service.addresses.length > 0,
+      assert.ok(service.addresses.length > 0,
           "addresses must not be empty");
     }
-    t.strictEqual(typeof service.interfaceIndex, 'number',
+    assert.strictEqual(typeof service.interfaceIndex, 'number',
         "'interfaceIndex' must be a number");
-    t.strictEqual(typeof service.name, 'string',
+    assert.strictEqual(typeof service.name, 'string',
         "'name' must be a string");
-    t.ok(service.type instanceof mdns.ServiceType,
+    assert.ok(service.type instanceof mdns.ServiceType,
         "'type' must be a service type object");
-    t.strictEqual('' + service.type, service_type + '.',
+    assert.strictEqual('' + service.type, service_type + '.',
         "type must match the target type");
-    t.strictEqual(typeof service.replyDomain, 'string',
+    assert.strictEqual(typeof service.replyDomain, 'string',
         "'replyDomain' must be a string");
-    t.strictEqual(service.replyDomain, 'local.',
+    assert.strictEqual(service.replyDomain, 'local.',
         "'replyDomain' must match 'local.'");
 
-    t.strictEqual(typeof service.networkInterface, 'string',
+    assert.strictEqual(typeof service.networkInterface, 'string',
         'must have a networkInterface');
 
-    t.ok(ctx, 'must have context');
-    t.strictEqual(ctx.some, 'context', 'property must match input');
+    assert.ok(ctx, 'must have context');
+    assert.strictEqual(ctx.some, 'context', 'property must match input');
 
     changedCount += 1;
     stopBrowserIfDone();
-  });
+  }));
 
   var upCount = 0;
-  browser.on('serviceUp', function(service, ctx) {
+  browser.on('serviceUp', guard(function(service, ctx) {
     //console.log("up:", service);
-    t.strictEqual(typeof service.flags, 'number',
+    assert.strictEqual(typeof service.flags, 'number',
         "'flags' must be a number");
-    t.strictEqual(typeof service.interfaceIndex, 'number',
+    assert.strictEqual(typeof service.interfaceIndex, 'number',
         "'interfaceIndex' must be a number");
-    t.strictEqual(typeof service.name, 'string',
+    assert.strictEqual(typeof service.name, 'string',
         "'name' must be a string");
-    t.ok(service.type instanceof mdns.ServiceType,
+    assert.ok(service.type instanceof mdns.ServiceType,
         "'type' must be ServiceType object");
-    t.strictEqual('' + service.type, service_type + '.',
+    assert.strictEqual('' + service.type, service_type + '.',
         "'type' must match target type");
-    t.strictEqual(typeof service.replyDomain, 'string',
+    assert.strictEqual(typeof service.replyDomain, 'string',
         "'replyDomain' must be a string");
-    t.strictEqual(service.replyDomain, 'local.',
+    assert.strictEqual(service.replyDomain, 'local.',
         "'replyDomain' must match 'local.'");
 
-    t.strictEqual(typeof service.fullname, 'string',
+    assert.strictEqual(typeof service.fullname, 'string',
         "'fullname' must be a string");
-    t.strictEqual(typeof service.host, 'string',
+    assert.strictEqual(typeof service.host, 'string',
         "'host' must be a string");
-    t.strictEqual(typeof service.port, 'number',
+    assert.strictEqual(typeof service.port, 'number',
         "'port' must be a number");
-    t.strictEqual(service.port, port,
+    assert.strictEqual(service.port, port,
         "'port' must match");
 
-    t.ok('addresses' in service,
+    assert.ok('addresses' in service,
         "'service' must have a addresses property");
-    t.ok(Array.isArray(service.addresses),
+    assert.ok(Array.isArray(service.addresses),
         "'addresses' must be a string");
-    t.ok(service.addresses.length > 0,
+    assert.ok(service.addresses.length > 0,
         "'addresses' must not be empty");
 
-    t.ok('rawTxtRecord' in service,
+    assert.ok('rawTxtRecord' in service,
         "'service' must have a rawTxtRecord property");
-    t.ok(service.rawTxtRecord,
+    assert.ok(service.rawTxtRecord,
         "'rawTxtRecord' must be truthy");
-    t.ok(service.txtRecord,
+    assert.ok(service.txtRecord,
         "'txtRecord' must be truthy");
 
-    t.strictEqual(typeof service.networkInterface, 'string',
+    assert.strictEqual(typeof service.networkInterface, 'string',
         'must have a networkInterface');
 
     var p;
     for (p in txt_record) {
-      t.strictEqual('' + txt_record[p], service.txtRecord[p],
+      assert.strictEqual('' + txt_record[p], service.txtRecord[p],
           "property " + p + " in txtRecord must match");
     }
     
-    t.ok(ctx, 'must have context');
-    t.strictEqual(ctx.some, 'context', 'property must match input');
+    assert.ok(ctx, 'must have context');
+    assert.strictEqual(ctx.some, 'context', 'property must match input');
 
     upCount += 1;
     stopBrowserIfDone();
-  });
+  }));
 
   var downCount = 0;
-  browser.on('serviceDown', function(service, ctx) {
-    t.strictEqual(typeof service.flags, 'number',
+  browser.on('serviceDown', guard(function(service, ctx) {
+    assert.strictEqual(typeof service.flags, 'number',
         "'flags' must be a number");
-    t.strictEqual(typeof service.interfaceIndex, 'number',
+    assert.strictEqual(typeof service.interfaceIndex, 'number',
         "'interfaceIndex' must be a number");
-    t.strictEqual(typeof service.name, 'string',
+    assert.strictEqual(typeof service.name, 'string',
         "'name' must be a string");
-    t.ok(service.type instanceof mdns.ServiceType,
+    assert.ok(service.type instanceof mdns.ServiceType,
         "'type' must be a ServiceType object");
-    t.strictEqual('' + service.type, service_type + '.',
+    assert.strictEqual('' + service.type, service_type + '.',
         "'type' must match target aervice type");
-    t.strictEqual(typeof service.replyDomain, 'string',
+    assert.strictEqual(typeof service.replyDomain, 'string',
         "'replyDomain' must be a string");
-    t.strictEqual(service.replyDomain, 'local.',
+    assert.strictEqual(service.replyDomain, 'local.',
         "'replyDomain' must match 'local.'");
 
-    t.strictEqual(typeof service.networkInterface, 'string',
+    assert.strictEqual(typeof service.networkInterface, 'string',
         'must have a networkInterface');
 
-    t.ok(ctx, 'must have context');
-    t.strictEqual(ctx.some, 'context', 'property must match input');
+    assert.ok(ctx, 'must have context');
+    assert.strictEqual(ctx.some, 'context', 'property must match input');
 
     downCount += 1;
     stopBrowserIfDone();
-  });
+  }));
 
   browser.start();
 
   var txt_record = {type: 'bacon', chunky: true, strips: 5, buffer: Buffer.from('raw')}
     , ad = mdns.createAdvertisement(service_type, port,
         {txtRecord: txt_record}, function(err, service, flags) {
-          if (err) throw err;
+          if (err) return guard.done(err);
           setTimeout(function() { ad.stop() }, 500);
         });
 
+  t.after(function() { browser.stop(); ad.stop() });
   ad.start();
-}
+});
 
-exports['create ads'] = function(t) {
-  var timeout = 500 // ms
+test('create ads', {timeout: 10000}, function(t, done) {
+  var guard = mdns_test.guard(done)
+    , timeout = 500 // ms
     , counter = 0
     ;
 
   function stopIfDone() {
     if (++counter === 4) {
-      t.done();
+      guard.done();
     }
   }
   var ad1 = mdns.createAdvertisement(['mdns-test1', 'tcp'], 4321);
@@ -193,39 +188,42 @@ exports['create ads'] = function(t) {
   setTimeout(function() { ad2.stop(); stopIfDone(); }, timeout);
 
   function checkAd(service, name, proto) {
-    t.ok('flags' in service,
+    assert.ok('flags' in service,
         "service must have a flags property");
-    t.strictEqual(typeof service.flags, 'number',
+    assert.strictEqual(typeof service.flags, 'number',
         "'flags' must be a number");
-    t.ok(service.type instanceof mdns.ServiceType,
+    assert.ok(service.type instanceof mdns.ServiceType,
         "'type' must be a ServiceType object");
-    t.strictEqual(service.type.toString(), '_' + name + '._' + proto + '.',
+    assert.strictEqual(service.type.toString(), '_' + name + '._' + proto + '.',
         "'type' must be as advertised");
   }
 
-  var ad3 = mdns.createAdvertisement(['mdns-test3', 'tcp'], 4323, {name: 'foobar'}, function(error, service) {
-    if (error) t.fail(error);
-    
+  var ad3 = mdns.createAdvertisement(['mdns-test3', 'tcp'], 4323, {name: 'foobar'}, guard(function(error, service) {
+    assert.ifError(error);
+
     checkAd(service, 'mdns-test3', 'tcp');
 
     var ad = this;
     setTimeout(function(){ ad.stop(); stopIfDone(); }, timeout);
-  });
+  }));
   ad3.start();
 
-  var ad4 = mdns.createAdvertisement(['mdns-test4', 'udp'], 4324, {}, function(error, service) {
-    if (error) t.fail(error);
+  var ad4 = mdns.createAdvertisement(['mdns-test4', 'udp'], 4324, {}, guard(function(error, service) {
+    assert.ifError(error);
 
     checkAd(service, 'mdns-test4', 'udp');
 
     var ad = this;
     setTimeout(function(){ ad.stop(); stopIfDone(); }, timeout);
-  });
+  }));
   ad4.start();
 
-}
+  t.after(function() {
+    [ad1, ad2, ad3, ad4].forEach(function(ad) { ad.stop() });
+  });
+});
 
-exports['update ad record'] = function(t) {
+test('update ad record', {timeout: 20000}, function(t, done) {
   // Checks that a first browser sees the initial TXT record, and that a
   // browser started after updateTXTRecord() sees the new one.
   //
@@ -236,7 +234,7 @@ exports['update ad record'] = function(t) {
   //   resolutions keep running after stop()) are ignored,
   // - new browsers are started periodically until one sees the new value. A
   //   single browser isn't enough: it doesn't report TXT record changes.
-  var timeout = 20000
+  var guard = mdns_test.guard(done)
     , retryInterval = 1000
     , port = 4321
     , service_type = mdns_test.suffixedServiceType('test-adu', 'tcp')
@@ -248,30 +246,22 @@ exports['update ad record'] = function(t) {
     , retryTimeoutId
     ;
 
-  var timeoutId = setTimeout(function() {
-    t.fail("test did not finish within " + (timeout / 1000) + " seconds.");
-    finish();
-  }, timeout)
-
   var browser = mdns.createBrowser(service_type, {context: {some: 'context'}});
 
-  function finish() {
-    if (finished) return;
+  t.after(function() {
     finished = true;
-    clearTimeout(timeoutId);
     clearTimeout(retryTimeoutId);
     browser.stop();
     if (browser2) browser2.stop();
     ad.stop();
-    t.done();
-  }
+  });
 
   function checkTxtRecord(service) {
-    t.ok('rawTxtRecord' in service,
+    assert.ok('rawTxtRecord' in service,
         "'service' must have a rawTxtRecord property");
-    t.ok(service.rawTxtRecord,
+    assert.ok(service.rawTxtRecord,
         "'rawTxtRecord' must be truthy");
-    t.ok(service.txtRecord,
+    assert.ok(service.txtRecord,
         "'txtRecord' must be truthy");
     return service.txtRecord ? service.txtRecord['value'] : undefined;
   }
@@ -284,57 +274,52 @@ exports['update ad record'] = function(t) {
     retryTimeoutId = setTimeout(lookForUpdate, retryInterval);
   }
 
-  browser.on('serviceChanged', function(service) {
+  browser.on('serviceChanged', guard(function(service) {
     if (finished || updated) return;
-    t.strictEqual(checkTxtRecord(service), '1',
+    assert.strictEqual(checkTxtRecord(service), '1',
         "'txtRecord' doesn't match the initial value");
     if ( ! initialSeen) {
       initialSeen = true;
       browser.stop();
       updateIfReady();
     }
-  });
+  }));
 
   function lookForUpdate() {
     if (browser2) browser2.stop();
     browser2 = mdns.createBrowser(service_type, {context: {some: 'context'}});
-    browser2.on('serviceChanged', function(service) {
+    browser2.on('serviceChanged', guard(function(service) {
       if (finished) return;
       var value = checkTxtRecord(service);
-      t.ok(value === '1' || value === '2',
+      assert.ok(value === '1' || value === '2',
           "'txtRecord' must have the initial or the updated value");
       if (value === '2') {
-        finish();
+        guard.done();
       }
-    });
+    }));
     browser2.start();
     retryTimeoutId = setTimeout(lookForUpdate, retryInterval);
   }
 
   browser.start();
 
-  var ad = mdns.createAdvertisement(service_type, port, {name: 'foobar', txtRecord: {value: '1'}}, function(error, service) {
-    if (error) t.fail(error);
+  var ad = mdns.createAdvertisement(service_type, port, {name: 'foobar', txtRecord: {value: '1'}}, guard(function(error, service) {
+    assert.ifError(error);
     if (registered === false) {
       registered = true;
       updateIfReady();
     }
-  });
+  }));
   ad.start();
-}
+});
 
-exports['browseThemAll()'] = function(t) {
+test('browseThemAll()', {skip: 'write a better test'}, function(t, done) {
   var browser = new mdns.browseThemAll()
     , up = 0
     , down = 0
     , changed = 0
     , type = mdns_test.suffixedServiceType('node-mdns', 'udp')
     ;
-
-  // XXX
-  console.log('[SKIPPED] write better test for browseThemAll()');
-  t.done();
-  return; // XXX
 
   browser.on('serviceUp', function(service) {
     if (type.matches(service.type)) {
@@ -354,95 +339,91 @@ exports['browseThemAll()'] = function(t) {
 
   // it takes forever until the service type disappears
   var cooltime = 15000;
-  var timeoutId = setTimeout(cooltime + 5000, function() {
-    t.ok(false, "test did not finish");
-    t.done();
-  });
   var ad = mdns_test.runTestAd(type, 1337, 2000, cooltime, function() {
-    //t.strictEqual(down, up, 'up count must match down count');
-    //t.strictEqual(down + up, changed, 'up plus down must equal changed count');
-    console.log('[SKIPPED] write better test for browseThemAll()')
+    //assert.strictEqual(down, up, 'up count must match down count');
+    //assert.strictEqual(down + up, changed, 'up plus down must equal changed count');
     browser.stop();
-    clearTimeout(timeoutId);
-    t.done();
+    done();
   });
 
   browser.start();
-}
+});
 
-exports['resolver sequence'] = function(t) {
-  var type = mdns_test.suffixedServiceType('node-mdns', 'tcp')
+test('resolver sequence', {timeout: 10000}, function(t, done) {
+  var guard = mdns_test.guard(done)
+    , type = mdns_test.suffixedServiceType('node-mdns', 'tcp')
     , browser = new mdns.createBrowser(type, {resolverSequence: []})
     , rst = mdns.rst
     ;
 
-  browser.on('serviceUp', function(service) {
-    t.ok( ! ('host' in service),
+  browser.on('serviceUp', guard(function(service) {
+    assert.ok( ! ('host' in service),
         "service must not have a 'host' property");
-    t.ok( ! ('port' in service),
+    assert.ok( ! ('port' in service),
         "service must not have a 'port' property");
-    t.ok( ! ('fullname' in service),
+    assert.ok( ! ('fullname' in service),
         "service must not have a 'fullname' property");
-    t.ok( ! ('addresses' in service),
+    assert.ok( ! ('addresses' in service),
         "service must not have an 'addresses' property");
 
     var result_count = 0;
-    function done() {
+    function resolved() {
       if (++result_count === 3) {
-        t.done();
+        guard.done();
       }
     }
     var s1 = clone(service);
-    mdns.resolve(s1, function(error, service) {
+    mdns.resolve(s1, guard(function(error, service) {
       //console.log('default resolve:', error, service);
       if (error) throw error;
-      t.ok('host' in service,
+      assert.ok('host' in service,
         "service must have a 'host' property");
-      t.ok('port' in service,
+      assert.ok('port' in service,
         "service must have a 'port' property");
-      t.ok('fullname' in service,
+      assert.ok('fullname' in service,
         "service must have a 'fullname' property");
-      t.ok('addresses' in service,
+      assert.ok('addresses' in service,
         "service must have an 'addresses' property");
-      done();
-    });
+      resolved();
+    }));
 
     var s2 = clone(service);
     var seq2 = [rst.DNSServiceResolve(), rst.getaddrinfo()];
-    mdns.resolve(s2, seq2, function(error, service) {
+    mdns.resolve(s2, seq2, guard(function(error, service) {
       //console.log('getaddrinfo resolve:', error, service);
       if (error) throw error;
-      t.ok('host' in service,
+      assert.ok('host' in service,
         "service must have a 'host' property");
-      t.ok('port' in service,
+      assert.ok('port' in service,
         "service must have a 'port' property");
-      t.ok('fullname' in service,
+      assert.ok('fullname' in service,
         "service must have a 'fullname' property");
-      t.ok('addresses' in service,
+      assert.ok('addresses' in service,
         "service must have an 'addresses' property");
-      done();
-    });
+      resolved();
+    }));
 
     var s3 = clone(service);
     var seq3 = [rst.DNSServiceResolve()];
-    mdns.resolve(s3, seq3, function(error, service) {
+    mdns.resolve(s3, seq3, guard(function(error, service) {
       //console.log('resolve (no addresses):', error, service);
       if (error) throw error;
-      t.ok('host' in service,
+      assert.ok('host' in service,
         "service must have a 'host' property");
-      t.ok('port' in service,
+      assert.ok('port' in service,
         "service must have a 'port' property");
-      t.ok('fullname' in service,
+      assert.ok('fullname' in service,
         "service must have a 'fullname' property");
-      t.ok( ! ('addresses' in service),
+      assert.ok( ! ('addresses' in service),
         "service must not have an 'addresses' property");
-      done();
-    });
+      resolved();
+    }));
 
     browser.stop();
-  });
+  }));
 
   var ad = mdns_test.runTestAd(type, 1337, 1000, function() {});
+  t.after(function() { browser.stop(); ad.stop() });
 
   browser.start();
 
@@ -453,21 +434,22 @@ exports['resolver sequence'] = function(t) {
     }
     return clone;
   }
-}
+});
 
-exports['local advertisement invisible on external interfaces'] = function(t) {
-  var st = mdns.tcp('local-ad')
+test('local advertisement invisible on external interfaces', {timeout: 10000}, function(t, done) {
+  var guard = mdns_test.guard(done)
+    , st = mdns.tcp('local-ad')
     , exif = someExternalInterface()
     , avahi = require('../lib/avahi')
     ;
   if (avahi) {
-    console.log('[SKIPPED] avahi does not support local only operation');
-    t.done();
+    t.skip('avahi does not support local only operation');
+    done();
     return;
   }
   if ( ! exif) {
-    console.log('[SKIPPED] failed to find an external network interface');
-    t.done();
+    t.skip('failed to find an external network interface');
+    done();
     return;
   }
   var ad = mdns.createAdvertisement(st, 4321, 
@@ -483,30 +465,33 @@ exports['local advertisement invisible on external interfaces'] = function(t) {
   });
   var loopbackBrowser = mdns.createBrowser(st,
       {networkInterface: mdns.loopbackInterface()});
-  loopbackBrowser.on('serviceUp', function(service) {
-    t.strictEqual(service.interfaceIndex, mdns.loopbackInterface(),
+  loopbackBrowser.on('serviceUp', guard(function(service) {
+    assert.strictEqual(service.interfaceIndex, mdns.loopbackInterface(),
         'service must have the loopback interface index');
-    t.strictEqual(service.networkInterface, nif.loopbackName(),
+    assert.strictEqual(service.networkInterface, nif.loopbackName(),
         'service must have the loopback interface name');
     setTimeout(function() { ad.stop() }, 1000);
-  });
-  loopbackBrowser.on('serviceDown', function(service) {
-    t.strictEqual(service.interfaceIndex, mdns.loopbackInterface(),
+  }));
+  loopbackBrowser.on('serviceDown', guard(function(service) {
+    assert.strictEqual(service.interfaceIndex, mdns.loopbackInterface(),
         'service must have the loopback interface index');
-    t.strictEqual(service.networkInterface, nif.loopbackName(),
+    assert.strictEqual(service.networkInterface, nif.loopbackName(),
         'service must have the loopback interface name');
-    setTimeout(function() {
-      t.strictEqual(externalBrowserEvents, 0, 
+    setTimeout(guard(function() {
+      assert.strictEqual(externalBrowserEvents, 0, 
         'browser on external interface must not receive events');
-      externalBrowser.stop();
-      loopbackBrowser.stop();
-      t.done();
-    }, 1000);
+      guard.done();
+    }), 1000);
+  }));
+  t.after(function() {
+    externalBrowser.stop();
+    loopbackBrowser.stop();
+    ad.stop();
   });
   externalBrowser.start();
   loopbackBrowser.start();
   ad.start();
-}
+});
 
 function someExternalInterface() {
   var ifaces = os.networkInterfaces()

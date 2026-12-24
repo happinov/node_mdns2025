@@ -1,12 +1,15 @@
-var st = require('../lib/service_type.js')
+var test = require('node:test')
+  , describe = test.describe
+  , assert = require('assert')
+  , st = require('../lib/service_type.js')
   , dns_sd = require('../lib/dns_sd')
   , proxyquire =  require('proxyquire')
   ;
 
 //=== Browser ===========================================================
 
-module.exports["Browser"] = {
-  "Should retrieve interface name from cache when interface index is no longer valid": function(test) {
+describe("Browser", function() {
+  test("Should retrieve interface name from cache when interface index is no longer valid", function(t, done) {
     var callback = null
       , invocations = 0
       , threwException = false
@@ -48,29 +51,29 @@ module.exports["Browser"] = {
 
       if(serviceDownInvocations == 1) {
         // first invocation, should have interface name from dns_sd callback
-        test.equal(service.networkInterface, interfaceName);
+        assert.equal(service.networkInterface, interfaceName);
 
         // should not have thrown an exception yet
-        test.ok( ! threwException);
+        assert.ok( ! threwException);
       }
 
       if(serviceDownInvocations == 2) {
         // second invocation, should have thrown an exception in the callback
-        test.ok(threwException);
+        assert.ok(threwException);
 
         // should still have the interface name even though we threw an exception
-        test.equal(service.networkInterface, interfaceName);
+        assert.equal(service.networkInterface, interfaceName);
 
-        test.done();
+        done();
       }
     });
 
     // simulate two MDNS events, this will trigger the serviceDown event we listen for above.
     callback();
     callback();
-  },
+  });
 
-  "Should resolve interface name when lookupInterfaceNames if not given": function(test) {
+  test("Should resolve interface name when lookupInterfaceNames if not given", function(t, done) {
     var callback = null
       , didCallIndexToName = false
       , interfaceName = "foo"
@@ -99,19 +102,19 @@ module.exports["Browser"] = {
     var browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName);
     browser.on("serviceDown", function(service) {
       // should not have called index to name
-      test.ok( didCallIndexToName );
+      assert.ok( didCallIndexToName );
 
       // interface name should be undefined
-      test.equal(service.networkInterface, "foo");
+      assert.equal(service.networkInterface, "foo");
 
-      test.done();
+      done();
     });
 
     // simulate MDNS events, this will trigger the serviceDown event we listen for above.
     callback();
-  },
+  });
 
-  "Should not resolve interface name when disabled in options": function(test) {
+  test("Should not resolve interface name when disabled in options", function(t, done) {
     var callback = null
       , didCallIndexToName = false
       , interfaceName = "foo"
@@ -140,19 +143,19 @@ module.exports["Browser"] = {
     var browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName, { lookupInterfaceNames: false });
     browser.on("serviceDown", function(service) {
       // should not have called index to name
-      test.ok( !didCallIndexToName );
+      assert.ok( !didCallIndexToName );
 
       // interface name should be undefined
-      test.equal(service.networkInterface, undefined);
+      assert.equal(service.networkInterface, undefined);
 
-      test.done();
+      done();
     });
 
     // simulate MDNS events, this will trigger the serviceDown event we listen for above.
     callback();
-  },
+  });
 
-  "Should survive invalid MDNS advert": function(test) {
+  test("Should survive invalid MDNS advert", function(t, done) {
     var callback = null
       , serviceName = "_foo._tcp.";
 
@@ -171,10 +174,10 @@ module.exports["Browser"] = {
     // create the browser with our mock of dns_sd
     var browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName);
     browser.on('error', function(error) {
-      test.equal(error.message, "protocol must be either '_tcp' or '_udp' but is 'undefined'");
-      test.done();
+      assert.equal(error.message, "protocol must be either '_tcp' or '_udp' but is 'undefined'");
+      done();
     });
 
     callback();
-  }
-}
+  });
+});
