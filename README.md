@@ -22,7 +22,7 @@ mdns adds multicast DNS service discovery, also known as zeroconf or bonjour to 
 
 ```js
 // import the module
-const mdns = require('mdns');
+const mdns = require('mdns2025');
 
 // advertise a http server on port 4321
 const ad = mdns.createAdvertisement(mdns.tcp('http'), 4321);
@@ -57,19 +57,19 @@ npm install mdns2025
 If you want to play with the latest source code, here is a more manual approach:
 
 ```sh
-git clone http://github.com/agnat/node_mdns
-cd node_mdns
+git clone https://github.com/happinov/node_mdns2025.git
+cd node_mdns2025
 npm link && npm test
 ```
 
-In case you want to run or even publish your package using the development version of mdns you may set the version field to a tarball URL:
+In case you want to run or even publish your package using the development version of mdns2025 you may set the version field to a tarball URL:
 
 ```json
 { "name": "discomvobulator"
 , "version": "0.0.1"
 , "description": "covers all your discomvobulation needs"
 , "dependencies":
-  { "mdns": "https://github.com/agnat/node_mdns/tarball/master"
+  { "mdns2025": "https://github.com/happinov/node_mdns2025/tarball/main"
   }
 }
 ```
@@ -96,4 +96,4 @@ Your name is missing on the list? Shame on me. Please open an issue.
 
 ## Bugs and Contributions
 
-If you find a bug, please report it using the [issue tracker](http://github.com/agnat/node_mdns/issues).
+If you find a bug, please report it using the [issue tracker](https://github.com/happinov/node_mdns2025/issues).
