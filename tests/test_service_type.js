@@ -95,6 +95,17 @@ exports['illegal arguments'] = function(t) {
   t.throws(function() { mdns.tcp('abc', 'tcp', 'foo') },
       'type token already present');
 
+  t.throws(function() { mdns.makeServiceType('_a b._tcp') },
+      'space in string form');
+  t.throws(function() { mdns.makeServiceType('_a$b._tcp') },
+      'illegal characters in string form');
+  t.throws(function() { mdns.makeServiceType('a_b._tcp') },
+      'missing leading underscore in string form');
+  t.throws(function() { mdns.makeServiceType('_http._tcp,_a b') },
+      'illegal characters in subtype in string form');
+  t.doesNotThrow(function() { mdns.makeServiceType('_foo_bar._tcp') },
+      'underscores are tolerated in string form');
+
   t.throws(function() { mdns.makeServiceType({}) },
       'missing properties');
   t.throws(function() { mdns.makeServiceType({name: 'foo', protocol: 'bar'}) },
