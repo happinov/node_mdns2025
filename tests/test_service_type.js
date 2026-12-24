@@ -51,6 +51,15 @@ exports['makeServiceType()'] = function(t) {
 }
 
 
+exports['array arguments are not modified'] = function(t) {
+  var array = ['http', 'tcp', 'foo'];
+  mdns.makeServiceType(array);
+  t.deepEqual(array, ['http', 'tcp', 'foo'],
+      'makeServiceType() must not modify its argument');
+
+  t.done();
+}
+
 exports['json round-trip'] = function(t) {
   compareServiceType(t, mdns.makeServiceType(
         JSON.parse(JSON.stringify(mdns.makeServiceType(http_type))))
