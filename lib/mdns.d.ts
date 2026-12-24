@@ -269,7 +269,7 @@ export namespace dns_sd {
         protocol: number, hostname: string,
         callback: (sdRef: DNSServiceRef, flags: number, interfaceIndex: number,
             errorCode: number, hostname: string, address: string,
-            context: Context) => void,
+            ttl: number, context: Context) => void,
         context: Context
     ) => void);
 
