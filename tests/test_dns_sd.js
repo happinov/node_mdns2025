@@ -817,6 +817,12 @@ exports['TXTRecordRef'] = function(t) {
       dns_sd.TXTRecordSetValue(new dns_sd.TXTRecordRef(), 'illeagal=key', 'bar')
   }, 'TXTRecordSetValue() must throw when called with strange value');
 
+  [255, 256, 300].forEach(function(length) {
+    t.throws(function() {
+        dns_sd.TXTRecordSetValue(new dns_sd.TXTRecordRef(), 'foo', Buffer.alloc(length, 'x'))
+    }, 'TXTRecordSetValue() must throw when called with a ' + length + ' bytes value');
+  });
+
   t.throws(function() { dns_sd.TXTRecordGetLength() },
       'not enough arguments must throw');
   t.throws(function() { dns_sd.TXTRecordGetLength(5) },

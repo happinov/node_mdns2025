@@ -1,5 +1,7 @@
 #include "mdns.hpp"
 
+#include <limits>
+
 #include "mdns_utils.hpp"
 #include "txt_record_ref.hpp"
 
@@ -36,6 +38,11 @@ TXTRecordSetValue(const Napi::CallbackInfo & info) {
         value_length = buffer.Length();
     } else {
         return throwTypeError(env, "argument 1 must be null, undefined, a buffer or a string (value)");
+    }
+
+    // The length is passed as an uint8_t: do not let it silently wrap around.
+    if (value_length > std::numeric_limits<uint8_t>::max()) {
+        return throwMdnsError(env, kDNSServiceErr_Invalid);
     }
 
     DNSServiceErrorType code = TXTRecordSetValue( & ref->GetTxtRecordRef(),
