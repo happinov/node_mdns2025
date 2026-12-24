@@ -229,20 +229,23 @@ exports['update ad record'] = function(t) {
   // Checks that a first browser sees the initial TXT record, and that a
   // browser started after updateTXTRecord() sees the new one.
   //
-  // mDNS caches are per interface and are refreshed asynchronously: right
-  // after the update, a browser may still resolve the old value on a network
-  // interface (seen with en0 on macOS, even 3s later). So:
+  // The update is propagated asynchronously: right after it, a browser may
+  // still resolve the old value, on any network interface (seen for more than
+  // 4s on macOS, even on the loopback interface). So:
   // - events of the first browser that arrive after the update (its
   //   resolutions keep running after stop()) are ignored,
-  // - the second browser must see the new value; on the loopback interface,
-  //   served by the local daemon, it must never see the old one.
-  var timeout = 10000
+  // - new browsers are started periodically until one sees the new value. A
+  //   single browser isn't enough: it doesn't report TXT record changes.
+  var timeout = 20000
+    , retryInterval = 1000
     , port = 4321
     , service_type = mdns_test.suffixedServiceType('test-adu', 'tcp')
     , registered = false
     , initialSeen = false
     , updated = false
     , finished = false
+    , browser2
+    , retryTimeoutId
     ;
 
   var timeoutId = setTimeout(function() {
@@ -251,14 +254,14 @@ exports['update ad record'] = function(t) {
   }, timeout)
 
   var browser = mdns.createBrowser(service_type, {context: {some: 'context'}});
-  var browser2 = mdns.createBrowser(service_type, {context: {some: 'context'}});
 
   function finish() {
     if (finished) return;
     finished = true;
     clearTimeout(timeoutId);
+    clearTimeout(retryTimeoutId);
     browser.stop();
-    browser2.stop();
+    if (browser2) browser2.stop();
     ad.stop();
     t.done();
   }
@@ -278,9 +281,7 @@ exports['update ad record'] = function(t) {
     if ( ! registered || ! initialSeen || updated) return;
     ad.updateTXTRecord({value: '2'});
     updated = true;
-    setTimeout(function() {
-      if ( ! finished) browser2.start();
-    }, 3000);
+    retryTimeoutId = setTimeout(lookForUpdate, retryInterval);
   }
 
   browser.on('serviceChanged', function(service) {
@@ -294,20 +295,21 @@ exports['update ad record'] = function(t) {
     }
   });
 
-  browser2.on('serviceChanged', function(service) {
-    if (finished) return;
-    var value = checkTxtRecord(service);
-    if (service.networkInterface === nif.loopbackName()) {
-      t.strictEqual(value, '2',
-          "'txtRecord' must be updated on the loopback interface");
-    } else {
+  function lookForUpdate() {
+    if (browser2) browser2.stop();
+    browser2 = mdns.createBrowser(service_type, {context: {some: 'context'}});
+    browser2.on('serviceChanged', function(service) {
+      if (finished) return;
+      var value = checkTxtRecord(service);
       t.ok(value === '1' || value === '2',
           "'txtRecord' must have the initial or the updated value");
-    }
-    if (value === '2') {
-      finish();
-    }
-  });
+      if (value === '2') {
+        finish();
+      }
+    });
+    browser2.start();
+    retryTimeoutId = setTimeout(lookForUpdate, retryInterval);
+  }
 
   browser.start();
 
