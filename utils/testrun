@@ -9,7 +9,6 @@ try {
     , events = require('events')
     , nopt = require('nopt')
     , chain = require('slide').chain
-    , glob = require('glob')
     , mkdirp = require('mkdirp')
     ;
 } catch(e) {
@@ -123,8 +122,7 @@ function run_tests(files, cb) {
     }
   });
 
-  chain( [ //[glob_list, path.join(test_dir, 'test_*.js')]
-         , [test_list]
+  chain( [ [test_list]
          , [run_modules, chain.last, reporter]
          , [save_reports, reporter]
          ]
@@ -145,12 +143,6 @@ function test_list(cb) {
 }
 
 
-
-function glob_list(pattern, cb) {
-  glob(pattern, function(error, files) {
-    cb(error, [files])
-  });
-}
 
 function run_modules(files, reporter, cb) {
   var module_chain = files.map(function(f) {

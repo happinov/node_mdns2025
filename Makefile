@@ -44,11 +44,8 @@ coverage_run: coverage_build jscoverage
 			$(GCOV_OUT)/testrun.info
 	tail -n 3 $(GCOV_OUT)/lcov.log | utils/coverage > $(GCOV_OUT)/coverage.properties
 
-doc:
-	utils/docpack
-
 website:
 	echo TODO
 
-.PHONY: test citest coverage coverage_build coverage_run bindings jscoverage doc website 
+.PHONY: test citest coverage coverage_build coverage_run bindings jscoverage website 
 
