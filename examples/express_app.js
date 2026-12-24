@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-var mdns    = require('../lib/mdns')
-    ,express = require('express');
+const express = require('express');
+const mdns = require('../lib/mdns');
 
-var app = express();
-app.get('/', function(req, res){
+const app = express();
+
+app.get('/', (req, res) => {
   res.send('Hello World');
 });
 
-var listener = app.listen(4321, function() {
-    var port = listener.address().port;
-    mdns.createAdvertisement(mdns.tcp('http') , port).start();
-    console.log('Listening on port', port);
+const listener = app.listen(4321, () => {
+  const { port } = listener.address();
+  mdns.createAdvertisement(mdns.tcp('http'), port).start();
+  console.log('Listening on port', port);
 });

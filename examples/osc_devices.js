@@ -1,31 +1,30 @@
 #!/usr/bin/env node
-var mdns    = require('../lib/mdns')
-  , listOfOscDevices = { /*name: {adresses: ['192.168.0.24', 'fe80::0:18'], port: 10001}}*/ }
-  ;
+const mdns = require('../lib/mdns');
 
-var mdnsBrowser = mdns.createBrowser(mdns.udp('osc'));
+// Devices by name, e.g. { addresses: ['192.168.0.24', 'fe80::0:18'], port: 10001 }
+const devices = {};
 
-mdnsBrowser.on('serviceUp', function(service) {
-  // ignore duplicate ups
-  if(listOfOscDevices[service.name]) return;
+function logDevice(name, device) {
+  const count = Object.keys(devices).length;
+  console.log(`osc device "${name} up at ${device.addresses[0]}:${device.port}, now ${count} devices on the net`);
+}
 
-  listOfOscDevices[service.name] = {'addresses': service.addresses, 'port': service.port};
-  var cnt = Object.keys(listOfOscDevices).length;
+const browser = mdns.createBrowser(mdns.udp('osc'));
 
-  console.log('osc device "'+service.name+' up at '+service.addresses[0]+':'+service.port+', now '+cnt+' devices on the net');
+browser.on('serviceUp', ({ name, addresses, port }) => {
+  if (devices[name]) return; // ignore duplicate ups
+
+  devices[name] = { addresses, port };
+  logDevice(name, devices[name]);
 });
 
-mdnsBrowser.on('serviceDown', function(service) {
-// ignore duplicate downs
-  if(!listOfOscDevices[service.name]) return;
+browser.on('serviceDown', ({ name }) => {
+  const device = devices[name];
+  if (!device) return; // ignore duplicate downs
 
-  var device = listOfOscDevices[service.name];
-
-  delete listOfOscDevices[service.name];
-  var cnt = Object.keys(listOfOscDevices).length;
-
-  console.log('osc device "'+service.name+' up at '+device.addresses[0]+':'+device.port+', now '+cnt+' devices on the net');
+  delete devices[name];
+  logDevice(name, device);
 });
 
-console.log('listening for osc-compatible devices on the net')
-mdnsBrowser.start();
+console.log('listening for osc-compatible devices on the net');
+browser.start();
