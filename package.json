@@ -7,8 +7,7 @@
   "files": [
     "lib/",
     "src/",
-    "binding.gyp",
-    "CHANGES"
+    "binding.gyp"
   ],
   "scripts": {
     "test": "node utils/testrun"
