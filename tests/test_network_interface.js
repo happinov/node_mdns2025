@@ -1,53 +1,53 @@
 var test = require('node:test')
-  , assert = require('assert')
-  , os = require('os')
-  , mdns_test = require('../utils/lib/mdns_test')
-  , dns_sd = require('../lib/dns_sd.js')
-  , nif = require('../lib/network_interface.js');
-  ;
+	, assert = require('assert')
+	, os = require('os')
+	, mdns_test = require('../utils/lib/mdns_test')
+	, dns_sd = require('../lib/dns_sd.js')
+	, nif = require('../lib/network_interface.js');
+	;
 
 function loopback() {
-  var interfaces = os.networkInterfaces();
-  for (var name in interfaces) {
-    for (var i = 0; i < interfaces[name].length; ++i) {
-      if (interfaces[name][i].address === '127.0.0.1') {
-        return name;
-      }
-    }
-  }
-  throw new Error('failed to find loopback interface');
+	var interfaces = os.networkInterfaces();
+	for (var name in interfaces) {
+		for (var i = 0; i < interfaces[name].length; ++i) {
+			if (interfaces[name][i].address === '127.0.0.1') {
+				return name;
+			}
+		}
+	}
+	throw new Error('failed to find loopback interface');
 }
 
 var have_if_nametoindex = typeof dns_sd.if_nametoindex !== 'undefined';
 
 test('if_nametoindex <-> if_indextoname', function(t) {
-  if (have_if_nametoindex) {
-    var interfaces = os.networkInterfaces();
-    for (var name in interfaces) {
-      var index = dns_sd.if_nametoindex(name);
-      assert.ok( index > 0);
-      assert.strictEqual( dns_sd.if_indextoname(index), name);
-    }
-  } else {
-    t.skip('if_nametoindex() not supported on this platform');
-  }
+	if (have_if_nametoindex) {
+		var interfaces = os.networkInterfaces();
+		for (var name in interfaces) {
+			var index = dns_sd.if_nametoindex(name);
+			assert.ok( index > 0);
+			assert.strictEqual( dns_sd.if_indextoname(index), name);
+		}
+	} else {
+		t.skip('if_nametoindex() not supported on this platform');
+	}
 });
 
 test('interfaceIndex', function(t) {
-  assert.strictEqual(nif.interfaceIndex({interfaceIndex: 0}), 0);
-  assert.strictEqual(nif.interfaceIndex({interfaceIndex: 1}), 1);
+	assert.strictEqual(nif.interfaceIndex({interfaceIndex: 0}), 0);
+	assert.strictEqual(nif.interfaceIndex({interfaceIndex: 1}), 1);
 
-  assert.strictEqual(nif.interfaceIndex({networkInterface: 0}), 0);
+	assert.strictEqual(nif.interfaceIndex({networkInterface: 0}), 0);
 
-  assert.strictEqual(nif.interfaceIndex({}), 0);
+	assert.strictEqual(nif.interfaceIndex({}), 0);
 
-  if (have_if_nametoindex) {
-    assert.ok(nif.interfaceIndex({networkInterface: loopback()}) > 0);
-    assert.ok(nif.interfaceIndex({networkInterface: '127.0.0.1'}) > 0);
+	if (have_if_nametoindex) {
+		assert.ok(nif.interfaceIndex({networkInterface: loopback()}) > 0);
+		assert.ok(nif.interfaceIndex({networkInterface: '127.0.0.1'}) > 0);
 
-    assert.strictEqual(nif.interfaceIndex({networkInterface: loopback()}),
-        nif.interfaceIndex({networkInterface: '127.0.0.1'}));
-  } else {
-    t.diagnostic('if_nametoindex() not supported on this platform');
-  }
+		assert.strictEqual(nif.interfaceIndex({networkInterface: loopback()}),
+				nif.interfaceIndex({networkInterface: '127.0.0.1'}));
+	} else {
+		t.diagnostic('if_nametoindex() not supported on this platform');
+	}
 });

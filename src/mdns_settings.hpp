@@ -5,7 +5,7 @@
 #  define _WINSOCKAPI_
 #  include <windows.h>
 
-   // Microsoft namespace pollution. A macro called 'max'? Srsly?
+	// Microsoft namespace pollution. A macro called 'max'? Srsly?
 #  ifdef max
 #   undef max
 #  endif

@@ -21,9 +21,9 @@ namespace node_mdns {
 // Per-environment data (one instance per Node.js environment, worker or
 // Electron context), so that the addon is context-aware.
 struct AddonData {
-    Napi::FunctionReference serviceRefConstructor;
-    Napi::FunctionReference txtRecordRefConstructor;
-    Napi::FunctionReference socketWatcherConstructor;
+	Napi::FunctionReference serviceRefConstructor;
+	Napi::FunctionReference txtRecordRefConstructor;
+	Napi::FunctionReference socketWatcherConstructor;
 };
 
 } // end of namespace node_mdns

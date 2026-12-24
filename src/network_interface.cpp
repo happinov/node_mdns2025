@@ -19,109 +19,109 @@ namespace node_mdns {
 
 Napi::Value
 if_nametoindex(const Napi::CallbackInfo & info) {
-    Napi::Env env = info.Env();
-    if (argumentCountMismatch(info, 1)) {
-        return throwArgumentCountMismatchException(info, 1);
-    }
-    if ( ! info[0].IsString()) {
-        return throwTypeError(env, "argument 1 must be a string (interface name)");
-    }
-    std::string interfaceName = ToUtf8(info[0]);
+	Napi::Env env = info.Env();
+	if (argumentCountMismatch(info, 1)) {
+		return throwArgumentCountMismatchException(info, 1);
+	}
+	if ( ! info[0].IsString()) {
+		return throwTypeError(env, "argument 1 must be a string (interface name)");
+	}
+	std::string interfaceName = ToUtf8(info[0]);
 
 #ifdef WIN32
-    DWORD aliasLength = MultiByteToWideChar(CP_UTF8, 0, interfaceName.c_str(), -1,
-            NULL, 0);
-    if (aliasLength == 0) {
-        return throwError(env, "failed to determine buffer size");
-    }
+	DWORD aliasLength = MultiByteToWideChar(CP_UTF8, 0, interfaceName.c_str(), -1,
+			NULL, 0);
+	if (aliasLength == 0) {
+		return throwError(env, "failed to determine buffer size");
+	}
 
-    wchar_t * alias = new wchar_t[aliasLength];
-    if ( ! alias) {
-        return throwError(env, "failed to allocate alias buffer");
-    }
+	wchar_t * alias = new wchar_t[aliasLength];
+	if ( ! alias) {
+		return throwError(env, "failed to allocate alias buffer");
+	}
 
-    if (MultiByteToWideChar(CP_UTF8, 0, interfaceName.c_str(), -1, alias,
-                aliasLength) == 0)
-    {
-        delete [] alias;
-        return throwError(env, "failed to convert utf8 to unicode");
-    }
+	if (MultiByteToWideChar(CP_UTF8, 0, interfaceName.c_str(), -1, alias,
+				aliasLength) == 0)
+	{
+		delete [] alias;
+		return throwError(env, "failed to convert utf8 to unicode");
+	}
 
-    NET_LUID luid;
-    if (ConvertInterfaceAliasToLuid(alias, &luid) != NO_ERROR) {
-        delete [] alias;
-        return throwError(env, "failed to convert interface alias to luid");
-    }
+	NET_LUID luid;
+	if (ConvertInterfaceAliasToLuid(alias, &luid) != NO_ERROR) {
+		delete [] alias;
+		return throwError(env, "failed to convert interface alias to luid");
+	}
 
-    delete [] alias;
+	delete [] alias;
 
-    NET_IFINDEX index = 0;
-    if (ConvertInterfaceLuidToIndex(&luid, &index) != NO_ERROR) {
-        return throwError(env, "failed to convert interface luid to index");
-    }
+	NET_IFINDEX index = 0;
+	if (ConvertInterfaceLuidToIndex(&luid, &index) != NO_ERROR) {
+		return throwError(env, "failed to convert interface luid to index");
+	}
 #else
-    unsigned int index = ::if_nametoindex(interfaceName.c_str());
+	unsigned int index = ::if_nametoindex(interfaceName.c_str());
 #endif
-    if (index == 0) {
-        return throwError(env, (std::string("interface '") + interfaceName +
-                    "' does not exist").c_str());
-    }
-    return Napi::Number::New(env, static_cast<uint32_t>(index));
+	if (index == 0) {
+		return throwError(env, (std::string("interface '") + interfaceName +
+					"' does not exist").c_str());
+	}
+	return Napi::Number::New(env, static_cast<uint32_t>(index));
 }
 
 Napi::Value
 if_indextoname(const Napi::CallbackInfo & info) {
-    Napi::Env env = info.Env();
-    if (argumentCountMismatch(info, 1)) {
-        return throwArgumentCountMismatchException(info, 1);
-    }
-    if ( ! IsUint32(info[0])) {
-        return throwTypeError(env, "argument 1 must be a positive integer "
-                "(interface index)");
-    }
+	Napi::Env env = info.Env();
+	if (argumentCountMismatch(info, 1)) {
+		return throwArgumentCountMismatchException(info, 1);
+	}
+	if ( ! IsUint32(info[0])) {
+		return throwTypeError(env, "argument 1 must be a positive integer "
+				"(interface index)");
+	}
 #ifdef WIN32
-    NET_LUID luid;
-    NET_IFINDEX index = ToUint32(info[0]);
-    if (ConvertInterfaceIndexToLuid(index, &luid) != NO_ERROR)
-    {
-        // IPv6 interface indices are shifted by mDNSResponder - see comment
-        // near use of kIPv6IfIndexBase in mDNSResponder/mDNSWindows/mDNSWin32.c
-        // for explanation.
-        const uint32_t kIPv6IfIndexBase = 10000000L;
-        if (index <= kIPv6IfIndexBase
-            || ConvertInterfaceIndexToLuid(index - kIPv6IfIndexBase, &luid) != NO_ERROR)
-        {
-            return throwError(env, "failed to convert interface index to luid");
-        }
-    }
-    enum { size = NDIS_IF_MAX_STRING_SIZE + 1 };
-    wchar_t alias[size];
-    if (ConvertInterfaceLuidToAlias(&luid, alias, size) != NO_ERROR) {
-        return throwError(env, "failed to convert interface luid to alias");
-    }
-    int utf8Length = WideCharToMultiByte(CP_UTF8, 0, alias, -1,
-            NULL, 0, NULL, NULL);
-    if (utf8Length == 0) {
-        return throwError(env, "failed to determine buffer size");
-    }
-    char * nameBuffer = new char[utf8Length];
+	NET_LUID luid;
+	NET_IFINDEX index = ToUint32(info[0]);
+	if (ConvertInterfaceIndexToLuid(index, &luid) != NO_ERROR)
+	{
+		// IPv6 interface indices are shifted by mDNSResponder - see comment
+		// near use of kIPv6IfIndexBase in mDNSResponder/mDNSWindows/mDNSWin32.c
+		// for explanation.
+		const uint32_t kIPv6IfIndexBase = 10000000L;
+		if (index <= kIPv6IfIndexBase
+			|| ConvertInterfaceIndexToLuid(index - kIPv6IfIndexBase, &luid) != NO_ERROR)
+		{
+			return throwError(env, "failed to convert interface index to luid");
+		}
+	}
+	enum { size = NDIS_IF_MAX_STRING_SIZE + 1 };
+	wchar_t alias[size];
+	if (ConvertInterfaceLuidToAlias(&luid, alias, size) != NO_ERROR) {
+		return throwError(env, "failed to convert interface luid to alias");
+	}
+	int utf8Length = WideCharToMultiByte(CP_UTF8, 0, alias, -1,
+			NULL, 0, NULL, NULL);
+	if (utf8Length == 0) {
+		return throwError(env, "failed to determine buffer size");
+	}
+	char * nameBuffer = new char[utf8Length];
 
-    if (WideCharToMultiByte(CP_UTF8, 0, alias, -1, nameBuffer, utf8Length,
-                NULL, NULL) == 0)
-    {
-        delete [] nameBuffer;
-        return throwError(env, "failed to convert unicode to utf8");
-    }
-    Napi::String name = Napi::String::New(env, nameBuffer);
-    delete [] nameBuffer;
+	if (WideCharToMultiByte(CP_UTF8, 0, alias, -1, nameBuffer, utf8Length,
+				NULL, NULL) == 0)
+	{
+		delete [] nameBuffer;
+		return throwError(env, "failed to convert unicode to utf8");
+	}
+	Napi::String name = Napi::String::New(env, nameBuffer);
+	delete [] nameBuffer;
 #else
-    char nameBuffer[IFNAMSIZ];
-    if ( ! ::if_indextoname(ToUint32(info[0]), nameBuffer)) {
-        return throwError(env, "index has no corresponding interface");
-    }
-    Napi::String name = Napi::String::New(env, nameBuffer);
+	char nameBuffer[IFNAMSIZ];
+	if ( ! ::if_indextoname(ToUint32(info[0]), nameBuffer)) {
+		return throwError(env, "index has no corresponding interface");
+	}
+	Napi::String name = Napi::String::New(env, nameBuffer);
 #endif
-    return name;
+	return name;
 }
 
 } // end of namespace node_mdns

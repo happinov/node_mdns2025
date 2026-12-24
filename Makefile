@@ -11,5 +11,4 @@ test: bindings
 website:
 	echo TODO
 
-.PHONY: test citest bindings website 
-
+.PHONY: test citest bindings website

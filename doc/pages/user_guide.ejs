@@ -2,9 +2,9 @@
 
 <div style="float:right;">
 <a class="FlattrButton" style="display:none;"
-    title="mdns User Guide"
-    rel="flattr;uid:agnat;category:text;"
-    href="http://agnat.github.io/node_mdns/user_guide.html">
+		title="mdns User Guide"
+		rel="flattr;uid:agnat;category:text;"
+		href="http://agnat.github.io/node_mdns/user_guide.html">
 mdns User Guide
 </a>
 </div>
@@ -47,8 +47,8 @@ Before we begin go to the internet and get you a _bonjour browser_ so that you c
 Multicast DNS service discovery is a solution to announce and discover services on the local network. Here is how to announce a HTTP server running on port 4321:
 
 bc. var mdns = require('mdns')
-  , ad = mdns.createAdvertisement(mdns.tcp('http'), 4321)
-  ;
+	, ad = mdns.createAdvertisement(mdns.tcp('http'), 4321)
+	;
 ad.start();
 
 A good place to do this is the @'listening'@ event handler of your HTTP server. Here is how to browse all HTTP servers on the local network:
@@ -56,10 +56,10 @@ A good place to do this is the @'listening'@ event handler of your HTTP server. 
 bc.. var browser = mdns.createBrowser(mdns.tcp('http'));
 
 browser.on('serviceUp', function(service) {
-  console.log("service up: ", service);
+	console.log("service up: ", service);
 });
 browser.on('serviceDown', function(service) {
-  console.log("service down: ", service);
+	console.log("service down: ", service);
 });
 
 browser.start();
@@ -94,17 +94,17 @@ _osc._udp,_api-v1,_api-v2
 That's an awful lot of underscores and punctuation. To make things easier mdns has a helper class, called @ServiceType@ and some utility functions like @mdns.tcp(...)@ in the example above. Here are some ways to create a @ServiceType@ object:
 
 bc. var r0 = mdns.tcp('http')                     // string form: _http._tcp
-  , r1 = mdns.udp('osc', 'api-v1')            // string form: _osc._udp,_api-v1
-  , r2 = new mdns.ServiceType('http', 'tcp')  // string form: _http._tcp
-  , r3 = mdns.makeServiceType('https', 'tcp') // string form: _https._tcp
-  ;
+	, r1 = mdns.udp('osc', 'api-v1')            // string form: _osc._udp,_api-v1
+	, r2 = new mdns.ServiceType('http', 'tcp')  // string form: _http._tcp
+	, r3 = mdns.makeServiceType('https', 'tcp') // string form: _https._tcp
+	;
 
 Wherever mdns calls for a @serviceType@ argument you can pass a @ServiceType@ object or any of the following representations:
 
 bc. var r0 = '_http._tcp,_api-v1'                                   // string form
-  , r1 = ['http', 'tcp', 'api-v1']                              // array form
-  , r2 = {name: 'http', protocol: 'tcp', subtypes: ['api-v1']}  // object form
-  ;
+	, r1 = ['http', 'tcp', 'api-v1']                              // array form
+	, r2 = {name: 'http', protocol: 'tcp', subtypes: ['api-v1']}  // object form
+	;
 
 In fact all of these are legal constructor arguments for @ServiceType@. JSON (de-)serialization works too. And finally there is @makeServiceType(...)@ which turns any representation into a @ServiceType@ object unless it already is one.
 
@@ -121,9 +121,9 @@ Each service has an associated DNS TXT record. The application can use it to pub
 The TXT record is passed to the @Advertisement@ as an @object@:
 
 bc. var txt_record = {
-    name: 'bacon'
-  , chunky: true
-  , strips: 5
+		name: 'bacon'
+	, chunky: true
+	, strips: 5
 };
 var ad = mdns.createAdvertisement(mdns.tcp('http'), 4321, {txtRecord: txt_record});
 
@@ -134,8 +134,8 @@ The size of the TXT record is very limited. That is because everything has to fi
 DNS distinguishes between keys with no value and keys with an empty value:
 
 bc. var record = {
-    empty: ''
-  , just_a_flag: null // or undefined
+		empty: ''
+	, just_a_flag: null // or undefined
 };
 
 When browsing for services, the incoming TXT record is automatically decoded and attached to the @txtRecord@ property of the @service@ object.
@@ -151,8 +151,8 @@ The @Browser@ object uses a resolver sequence to collect address and port inform
 Resolver sequence tasks (RSTs) are created by calling factory functions:
 
 bc. var sequence = [
-    mdns.rst.DNSServiceResolve()
-  , mdns.rst.DNSServiceGetAddrInfo({families: [4] })
+		mdns.rst.DNSServiceResolve()
+	, mdns.rst.DNSServiceGetAddrInfo({families: [4] })
 ];
 
 A browser with a custom sequence is created like this:
@@ -162,15 +162,15 @@ bc. var browser = mdns.createBrowser(mdns.tcp('http'), {resolverSequence: sequen
 And of course you can write your own tasks:
 
 bc. function MCHammer(options) {
-  options = options || {};
-  return function MCHammer(service, next) {
-    console.log('STOP!');
-    setTimeout(function() {
-        console.log('hammertime...');
-        service.hammerTime = new Date();
-        next();
-    }, options.delay || 1000);
-  }
+	options = options || {};
+	return function MCHammer(service, next) {
+		console.log('STOP!');
+		setTimeout(function() {
+				console.log('hammertime...');
+				service.hammerTime = new Date();
+				next();
+		}, options.delay || 1000);
+	}
 }
 
 Although it seems a bit complicated this design solves a number of problems:
@@ -181,7 +181,7 @@ Although it seems a bit complicated this design solves a number of problems:
 
 h3(#network_interfaces). Network Interfaces
 
-Sometimes it is necessary to restrict a browser or advertisement to a certain network interface. Sometimes the service is only available on one interface like on a router. Or maybe you want to run your mdns stuff on the loopback interface to keep it from interfering with a production system. Restricting operation to the loopback interface is also very handy in unit tests. 
+Sometimes it is necessary to restrict a browser or advertisement to a certain network interface. Sometimes the service is only available on one interface like on a router. Or maybe you want to run your mdns stuff on the loopback interface to keep it from interfering with a production system. Restricting operation to the loopback interface is also very handy in unit tests.
 
 @Browser@ and @Advertisment@ both support a @networkInterface@ option. It may be set to network interface name, an IP address or an interface index. All three variants have different properties:
 
@@ -208,7 +208,7 @@ h4. Special Case: The Loopback Interface
 Newer versions of dns_sd do not use the interface index of the loopback interface to specify local operation. They use the constant @kDNSServiceInterfaceIndexLocalOnly@. To write cross platform code that works on most versions of dns_sd you should use the function @mdns.loopbackInterface()@ like so:
 
 bc. var browser = mdns.createBrowser( mdns.tcp('http')
-                                , { networkInterface: mdns.loopbackInterface()});
+	, { networkInterface: mdns.loopbackInterface()});
 
 On current versions of Mac OS X a @Browser@ listening on the loopback interface will still discover _all_ services running on the local host. To discover only services that are announced on the loopback interface you'll have to do some filtering in your @serviceUp@ and @serviceDown@ listeners. Just ignore any event where @service.interfaceIndex@ does not equal @mdns.loopbackInterface()@. This is the most portable approach.
 
@@ -225,24 +225,24 @@ Here is an example of an advertisement that is automatically restarted when an u
 bc.. var ad;
 
 function createAdvertisement() {
-  try {
-    ad = mdns.createAdvertisement(mdns.tcp('http'), 1337);
-    ad.on('error', handleError);
-    ad.start();
-  } catch (ex) {
-    handleError(ex);
-  }
+	try {
+		ad = mdns.createAdvertisement(mdns.tcp('http'), 1337);
+		ad.on('error', handleError);
+		ad.start();
+	} catch (ex) {
+		handleError(ex);
+	}
 }
 
 function handleError(error) {
-  switch (error.errorCode) {
-    case mdns.kDNSServiceErr_Unknown:
-      console.warn(error);
-      setTimeout(createAdvertisement, 5000);
-      break;
-    default:
-      throw error;
-  } 
+	switch (error.errorCode) {
+		case mdns.kDNSServiceErr_Unknown:
+			console.warn(error);
+			setTimeout(createAdvertisement, 5000);
+			break;
+		default:
+			throw error;
+	}
 }
 
 p. All errors generated by the underlying dns_sd library have an @errorCode@ property. Feel free to extend the code above to treat other errors as non-fatal. See the API documentation under "Further Reading":#further_reading for a list of error codes. Errors generated by mdns itself do not have error codes. Adding a maximum retry count is left as an exercise for the reader.
@@ -288,7 +288,7 @@ h3(#browser). mdns.Browser
 
 A @mdns.Browser@ performs the discovery part. It emits events as services appear and disappear on the network. For new services it also resolves host name, port and IP addresses. The "resolver sequence":#resolver_sequence is fully user configurable.
 
-Services are reported for each interface they are reachable on. Partly because that is what dns_sd is doing, partly because anything else would mean making assumptions.  
+Services are reported for each interface they are reachable on. Partly because that is what dns_sd is doing, partly because anything else would mean making assumptions.
 
 h4. new mdns.Browser(serviceType, [options])
 
@@ -339,9 +339,9 @@ h4. mdns.Browser.defaultResolverSequence
 This is the resolver sequence used by all browser objects that do not override it. It contains three steps. On platforms that have @DNSServiceGetAddrInfo(...)@ it has the following items:
 
 bc. var default_sequence = [
-    mdns.rst.DNSServiceResolve()
-  , mdns.rst.DNSServiceGetAddrInfo()
-  , mdns.rst.makeAddressesUnique()
+		mdns.rst.DNSServiceResolve()
+	, mdns.rst.DNSServiceGetAddrInfo()
+	, mdns.rst.makeAddressesUnique()
 ];
 
 On platforms that don't, @mdns.rst.getaddrinfo(...)@ is used instead. You could modify the default sequence but you shouldn't.
