@@ -9,7 +9,6 @@ try {
     , events = require('events')
     , nopt = require('nopt')
     , chain = require('slide').chain
-    , mkdirp = require('mkdirp')
     ;
 } catch(e) {
   console.error("Failed to load dependencies. Run 'npm link' to install them.");
@@ -185,7 +184,7 @@ function run_testcase(f, name, reporter, cb) {
 
 function save_reports(reporter, cb) {
   var dir = path.join(__dirname, '..', 'out', 'reports');
-  chain( [ [mkdirp, dir]
+  chain( [ [fs.mkdir, dir, {recursive: true}]
          , [fs.writeFile, path.join(dir, 'tests.json'), JSON.stringify(reporter.results, null, 2)]
          ]
        , cb

@@ -3,7 +3,6 @@
 var path   = require('path')
   , fs     = require('fs')
   , slide  = require('slide')
-  , mkdirp = require('mkdirp')
   , chain  = slide.chain
 
   , outd = process.argv.pop()
@@ -55,7 +54,7 @@ function run_jscoverage(files, cb) {
 
 var op = build_type === 'Coverage' ? jscoverage : copyFiles
 
-chain( [ [ mkdirp, outd ]
+chain( [ [ fs.mkdir, outd, {recursive: true} ]
        , [ op, process.argv.slice(2) ]
        ]
      , function(error) { if (error) { console.log(error); process.exit(1) } }

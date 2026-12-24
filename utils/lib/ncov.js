@@ -7,7 +7,6 @@ var fs = require('fs')
   , lcov = require('./lcov')
   , slide = require('slide')
   , ejs = require('ejs')
-  , mkdirp = require('mkdirp')
   , view = require('./view')
   , obj = require('./obj')
 
@@ -69,7 +68,7 @@ function render_source_page(file, stripped_name, coverage, functions, meta, cb) 
   var outfile = path.join(pagedir, 'coverage', stripped_name) + '.html';
   chain( [ [ fs.readFile, file ]
          , [ render_source_view, chain.last, stripped_name, coverage, functions, outfile, meta ]
-         , [ mkdirp, path.dirname(outfile) ]
+         , [ fs.mkdir, path.dirname(outfile), {recursive: true} ]
          , [ fs.writeFile, outfile, chain.last ]
          ]
        , cb
