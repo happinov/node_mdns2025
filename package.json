@@ -37,12 +37,7 @@
   "bugs": {
     "url": "http://github.com/happinov/node_mdns2025/issues"
   },
-  "licenses": [
-    {
-      "type": "MIT",
-      "url": "http://github.com/happinov/node_mdns2025/raw/master/LICENSE"
-    }
-  ],
+  "license": "MIT",
   "author": {
     "name": "Nicolas Leclerc",
     "email": "nicolas.leclerc@gmail.com",
