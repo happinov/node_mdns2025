@@ -484,6 +484,7 @@ test('local advertisement invisible on external interfaces', {timeout: 10000}, f
 	ad.start();
 });
 
+// Returns undefined if there is only the loopback interface.
 function someExternalInterface() {
 	const ifaces = os.networkInterfaces();
 	const loopback = nif.loopbackName();
@@ -492,7 +493,7 @@ function someExternalInterface() {
 			return name;
 		}
 	}
-	throw new Error('failed to find an external network interface');
+	return undefined;
 }
 
 // vim: filetype=javascript :
