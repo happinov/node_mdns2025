@@ -1,16 +1,15 @@
-var test = require('node:test')
-	, assert = require('assert')
-	, mdns_test    = require('../utils/lib/mdns_test')
-	, dns_sd       = mdns_test.require('dns_sd')
-	, service_type = "_mdns_test._tcp"
-	, test_port    = 4321
-	;
+const test = require('node:test');
+const assert = require('assert');
+const mdns_test = require('../utils/lib/mdns_test');
+const dns_sd = mdns_test.require('dns_sd');
+const service_type = "_mdns_test._tcp";
+const test_port = 4321;
 
 //=== DNSServiceRef ===========================================================
 
 test('DNSServiceRef', function() {
 
-	var sr = new dns_sd.DNSServiceRef();
+	const sr = new dns_sd.DNSServiceRef();
 
 	assert.ok(sr,
 			'DNSServiceRef must be truthy');
@@ -23,21 +22,19 @@ test('DNSServiceRef', function() {
 //=== DNSServiceRegister ======================================================
 
 test('DNSServiceRegister()', function(t) {
-	var serviceRef = new dns_sd.DNSServiceRef();
+	const serviceRef = new dns_sd.DNSServiceRef();
 
 	assert.doesNotThrow(function() {
-		var /* uses paren scope serviceRef */
-				flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = test_port
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = test_port;
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister( serviceRef, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  'Call with minimal argumentss must succeed.');
@@ -49,18 +46,16 @@ test('DNSServiceRegister()', function(t) {
 			'DNSServiceRef must be initialized');
 
 	assert.throws(function() {
-		var /* uses parent scope serviceRef */
-				flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = test_port
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = test_port;
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister( serviceRef, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  'Duplicate initialization of DNSServiceRef must throw');
@@ -71,23 +66,22 @@ test('DNSServiceRegister()', function(t) {
 	// This is a limitation of Avahi, not of this module, so under Avahi the
 	// call is still checked with all the other arguments, but with the default
 	// domain (null) instead of 'somedomain'.
-	var avahi = require('../lib/avahi');
+	const avahi = require('../lib/avahi');
 	if (avahi) {
 		t.diagnostic("avahi doesn't support registration in a custom domain");
 	}
 	assert.doesNotThrow(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = 'My sh4red stuff'
-			, type   = service_type
-			, domain = avahi ? null : 'somedomain'
-			, host   = null /* avahi throws 'bad param'*/
-			, port   = test_port
-			, txtRec = Buffer.from('\0')
-			, cb     = function() {}
-			, ctx    = {anything: true}
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = 'My sh4red stuff';
+		const type = service_type;
+		const domain = avahi ? null : 'somedomain';
+		const host = null; /* avahi throws 'bad param'*/
+		const port = test_port;
+		const txtRec = Buffer.from('\0');
+		const cb = function() {};
+		const ctx = {anything: true};
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  'Call with all arguments on must succed.');
@@ -96,227 +90,221 @@ test('DNSServiceRegister()', function(t) {
 			'Call with zero arguments must throw.');
 
 	assert.throws(function() {
-		var a1, a2, a3, a4, a5, a6, a7, a8;
+		let a1;
+		let a2;
+		let a3;
+		let a4;
+		let a5;
+		let a6;
+		let a7;
+		let a8;
 		dns_sd.DNSServiceRegister(a1, a2, a3, a4, a5, a6, a7, a7);
 	},  'Call with eight arguments must throw.');
 
 	assert.throws(function() {
-		var ref    = { not_a_service_ref: true } /* broken */
-			, flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = test_port
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = { not_a_service_ref: true }; /* broken */
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = test_port;
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'flags' must be a number, not a string.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = '=== KAPUTT ===' /* broken */
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = test_port
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = '=== KAPUTT ==='; /* broken */
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = test_port;
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'flags' must be a number, not a string.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = '=== KAPUTT ===' /* broken */
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = test_port
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = '=== KAPUTT ==='; /* broken */
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = test_port;
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'interfaceIndex' must be a number, not a string.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = 1111111111 /* broken */
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = test_port
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = 1111111111; /* broken */
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = test_port;
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'name' must be a string, not a number.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = null /* broken */
-			, domain = null
-			, host   = null
-			, port   = test_port
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = null; /* broken */
+		const domain = null;
+		const host = null;
+		const port = test_port;
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'regtype' must be a string, not null.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = 1111111111 /* broken */
-			, domain = null
-			, host   = null
-			, port   = test_port
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = 1111111111; /* broken */
+		const domain = null;
+		const host = null;
+		const port = test_port;
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'regtype' has to be a string, not a number.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = 1111111111 /* broken */
-			, host   = null
-			, port   = test_port
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = 1111111111; /* broken */
+		const host = null;
+		const port = test_port;
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'domain' must not be a string, not a number.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = 1111111111 /* broken */
-			, port   = test_port
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = 1111111111; /* broken */
+		const port = test_port;
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'host' must be a string, not a number.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = '=== KAPUTT ===' /* broken */
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = '=== KAPUTT ==='; /* broken */
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'port' must be a number, not a string.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = test_port
-			, txtRec = 1111111111 /* broken */
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = test_port;
+		const txtRec = 1111111111; /* broken */
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'txtRecord' must be a TXTRecordRef or buffer, not a number.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = test_port
-			, txtRec = null
-			, cb     = '=== KAPUTT ===' /* broken */
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = test_port;
+		const txtRec = null;
+		const cb = '=== KAPUTT ==='; /* broken */
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  "'callback' must be a function, not a string.");
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = 1 << 16 /* broken */
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = 1 << 16; /* broken */
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  'port number must be <= ' + ((1 << 16) - 1) + '.');
 
 	assert.throws(function() {
-		var ref    = new dns_sd.DNSServiceRef()
-			, flags  = 0
-			, iface  = 0
-			, name   = null
-			, type   = service_type
-			, domain = null
-			, host   = null
-			, port   = -1    /* broken */
-			, txtRec = null
-			, cb     = null
-			, ctx    = null
-			;
+		const ref = new dns_sd.DNSServiceRef();
+		const flags = 0;
+		const iface = 0;
+		const name = null;
+		const type = service_type;
+		const domain = null;
+		const host = null;
+		const port = -1; /* broken */
+		const txtRec = null;
+		const cb = null;
+		const ctx = null;
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
 	},  'port number must >= 0.');
@@ -325,11 +313,10 @@ test('DNSServiceRegister()', function(t) {
 //=== DNSServiceProcessResult =================================================
 
 test('DNSServiceProcessResult()', {timeout: 3000}, function(t, done) {
-	var serviceRef = new dns_sd.DNSServiceRef()
-		, IOWatcher  = require('../lib/io_watcher').IOWatcher
-		, watcher    = new IOWatcher()
-		, guard      = mdns_test.guard(done)
-		;
+	const serviceRef = new dns_sd.DNSServiceRef();
+	const IOWatcher = require('../lib/io_watcher').IOWatcher;
+	const watcher = new IOWatcher();
+	const guard = mdns_test.guard(done);
 	t.after(function() { watcher.stop() });
 
 	assert.throws(function() {
@@ -389,7 +376,7 @@ test('DNSServiceProcessResult()', {timeout: 3000}, function(t, done) {
 //=== DNSServiceRefSockFD =====================================================
 
 test('DNSServiceRefSockFD()', function() {
-	var serviceRef = new dns_sd.DNSServiceRef();
+	const serviceRef = new dns_sd.DNSServiceRef();
 
 	assert.throws(function() {dns_sd.DNSServiceRefSockFD(serviceRef)},
 			'call with uninitialized serviceRef must throw');
@@ -397,7 +384,7 @@ test('DNSServiceRefSockFD()', function() {
 	dns_sd.DNSServiceRegister(serviceRef, 0, 0, null, service_type,
 			null, null, test_port, null, null, null);
 
-	var fd;
+	let fd;
 	assert.doesNotThrow(function() {fd = dns_sd.DNSServiceRefSockFD(serviceRef)},
 		"DNSServiceRefSockFD() must not throw");
 
@@ -416,7 +403,7 @@ test('DNSServiceRefSockFD()', function() {
 //=== DNSServiceBrowse ========================================================
 
 test('DNSServiceBrowse()', function() {
-	var serviceRef = new dns_sd.DNSServiceRef();
+	const serviceRef = new dns_sd.DNSServiceRef();
 
 	assert.doesNotThrow(function() {
 		dns_sd.DNSServiceBrowse(serviceRef, 0, 0, service_type, null,
@@ -438,55 +425,55 @@ test('DNSServiceBrowse()', function() {
 	}, "'serviceRef' must not be a string");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceBrowse(ref, "", 0, service_type, null,
 			function() {}, null);
 	}, "'flags' must be a number, not a string");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceBrowse(ref, 0, "", service_type, null,
 			function() {}, null);
 	}, "'interfaceIndex' must be a number, not a string");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceBrowse(ref, 0, 0, null, null, function() {}, null);
 	}, "'regtype' must be a string, not null");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceBrowse(ref, 0, 0, 0, null, function() {}, null);
 	}, "'regtype' must be a string, not a number");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceBrowse(ref, 0, 0, service_type, 0,
 			function() {}, null);
 	}, "'domain' must be a string, not a number");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceBrowse(ref, 0, 0, service_type, null, 0, null);
 	}, "'callback' must be a function, not a number");
 
 	// coverage: take domain branch
 	assert.doesNotThrow(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceBrowse(ref, 0, 0, service_type, 'somedomain',
 			function() {}, null);
 	}, "DNSServiceBrowse() must not throw");
 
 	// coverage: take domain undefined branch
 	assert.doesNotThrow(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceBrowse(ref, 0, 0, service_type, undefined,
 			function() {}, null);
 	}, "DNSServiceBrowse() must not throw");
 
 	// coverage: take domain undefined branch
 	assert.doesNotThrow(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceBrowse(ref, 0, 0, service_type, undefined,
 			function() {}, undefined);
 	}, "DNSServiceBrowse() must not throw");
@@ -495,7 +482,7 @@ test('DNSServiceBrowse()', function() {
 //=== DNSServiceRefDeallocate =================================================
 
 test('DNSServiceRefDeallocate()', function() {
-	var serviceRef = new dns_sd.DNSServiceRef();
+	const serviceRef = new dns_sd.DNSServiceRef();
 
 	dns_sd.DNSServiceRegister(serviceRef, 0, 0, null, "_node-mdns-test._tcp",
 			null, null, test_port, null, null, null);
@@ -530,7 +517,7 @@ test('DNSServiceRefDeallocate()', function() {
 //=== DNSServiceResolve =======================================================
 
 test('DNSServiceResolve()', function() {
-	var serviceRef = new dns_sd.DNSServiceRef();
+	const serviceRef = new dns_sd.DNSServiceRef();
 
 	assert.doesNotThrow(function() {
 		dns_sd.DNSServiceResolve(serviceRef, 0, 0, 'hostname',
@@ -555,37 +542,37 @@ test('DNSServiceResolve()', function() {
 	}, 'serviceRef must be DNSServiceRef object');
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceResolve(ref, "", 0, 'hostname',
 			service_type, 'local.', function() {}, null);
 	}, "'flags' must be a number, not a string");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceResolve(ref, 0, null, 'hostname',
 			service_type, 'local.', function() {}, null);
 	}, "'interfaceIndex' must be a number, not null");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceResolve(ref, 0, 0, null,
 			service_type, 'local.', function() {}, null);
 	}, "'name' must be a string, not null");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceResolve(ref, 0, 0, 'hostname', null,
 			'local.', function() {}, null);
 	}, "'regtype' must be a string, not null");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceResolve(ref, 0, 0, 'hostname',
 			service_type, null, function() {}, null);
 	}, "'domain' must be a string, not null");
 
 	assert.throws(function() {
-		var ref = new dns_sd.DNSServiceRef();
+		const ref = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceResolve(ref, 0, 0, 'hostname',
 			service_type, 'local.', null, null);
 	}, "'callback' must be a function, not null");
@@ -594,7 +581,7 @@ test('DNSServiceResolve()', function() {
 //=== DNSServiceEnumerateDomains ==============================================
 
 test('DNSServiceEnumerateDomains()', function() {
-	var serviceRef = new dns_sd.DNSServiceRef();
+	const serviceRef = new dns_sd.DNSServiceRef();
 
 	assert.doesNotThrow( function() {
 		dns_sd.DNSServiceEnumerateDomains(serviceRef,
@@ -607,13 +594,13 @@ test('DNSServiceEnumerateDomains()', function() {
 			"'initialized' must be true after inititalization");
 
 	assert.doesNotThrow( function() {
-		var serviceRef = new dns_sd.DNSServiceRef();
+		const serviceRef = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceEnumerateDomains(serviceRef,
 			dns_sd.kDNSServiceFlagsBrowseDomains, 0, function() {}, undefined);
 	}, 'DNSServiceEnumerateDomains() must not throw');
 
 	assert.doesNotThrow( function() {
-		var serviceRef = new dns_sd.DNSServiceRef();
+		const serviceRef = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceEnumerateDomains(serviceRef,
 			dns_sd.kDNSServiceFlagsBrowseDomains, 0, function() {}, {some: 'context'});
 	}, 'DNSServiceEnumerateDomains() must not throw');
@@ -624,38 +611,38 @@ test('DNSServiceEnumerateDomains()', function() {
 	}, 'dupliate inititalization of serviceRef must throw');
 
 	assert.throws(function() {
-		var serviceRef = new dns_sd.DNSServiceRef();
+		const serviceRef = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceEnumerateDomains(serviceRef,
 			'flags', 0, function() {}, null);
 	}, "'flags' must be a number, not a string");
 
 	assert.throws(function() {
-		var serviceRef = new dns_sd.DNSServiceRef();
+		const serviceRef = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceEnumerateDomains(serviceRef,
 			0, 0, function() {}, null);
 	}, "'flags' must be kDNSServiceFlagsBrowseDomains or " +
 		"kDNSServiceFlagsRegistrationDomains");
 
 	assert.throws(function() {
-		var serviceRef = new dns_sd.DNSServiceRef();
+		const serviceRef = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceEnumerateDomains(serviceRef,
 			dns_sd.kDNSServiceFlagsBrowseDomains, 'interfaceIndex', function() {}, null);
 	}, "'interfaceIndex' must be number, not a string");
 
 	assert.throws(function() {
-		var serviceRef = new dns_sd.DNSServiceRef();
+		const serviceRef = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceEnumerateDomains(serviceRef,
 			dns_sd.kDNSServiceFlagsBrowseDomains, 0, 'function', null);
 	}, "'callback' must be function, not a string");
 
 	assert.throws(function() {
-		var serviceRef = new dns_sd.DNSServiceRef();
+		const serviceRef = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceEnumerateDomains(serviceRef,
 			dns_sd.kDNSServiceFlagsBrowseDomains, 0, null, null);
 	}, "'callback' must be function, not null");
 
 	assert.throws(function() {
-		var serviceRef = new dns_sd.DNSServiceRef();
+		const serviceRef = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceEnumerateDomains();
 	}, "not enough arguments");
 
@@ -668,8 +655,8 @@ test('DNSServiceEnumerateDomains()', function() {
 //=== DNSServiceGetAddrInfo ===================================================
 
 function findInterfaceIndex() {
-	var serviceRef, i;
-	for (var i = 0; i < 100; ++i) {
+	let serviceRef;
+	for (let i = 0; i < 100; ++i) {
 		try {
 			serviceRef = new dns_sd.DNSServiceRef();
 			dns_sd.DNSServiceGetAddrInfo(serviceRef, 0, i, 0, 'somehost.local.',
@@ -687,10 +674,10 @@ test('DNSServiceGetAddrInfo', function(t) {
 		return;
 	}
 
-	var iface = findInterfaceIndex();
+	const iface = findInterfaceIndex();
 
 	assert.doesNotThrow(function() {
-		var serviceRef = new dns_sd.DNSServiceRef();
+		const serviceRef = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceGetAddrInfo(serviceRef, 0, iface, 0, 'somehost.local.',
 			function() {}, null);
 	}, 'DNSServiceGetAddrInfo() must not throw');
@@ -701,13 +688,12 @@ test('DNSServiceGetAddrInfo', function(t) {
 //=== TXTRecordRef ============================================================
 
 test('TXTRecordRef', function(t) {
-	var txtRecord = new dns_sd.TXTRecordRef()
-		, uninitialized_txt_record = new dns_sd.TXTRecordRef()
-		;
-	dns_sd.TXTRecordCreate(txtRecord, null);
+	const txtRecordWithoutBuffer = new dns_sd.TXTRecordRef();
+	const uninitialized_txt_record = new dns_sd.TXTRecordRef();
+	dns_sd.TXTRecordCreate(txtRecordWithoutBuffer, null);
 
-	var txtRecord = new dns_sd.TXTRecordRef();
-	var buffer = Buffer.alloc(256);
+	const txtRecord = new dns_sd.TXTRecordRef();
+	const buffer = Buffer.alloc(256);
 	dns_sd.TXTRecordCreate(txtRecord, buffer);
 	txtRecord.buffer = buffer;
 
@@ -730,23 +716,23 @@ test('TXTRecordRef', function(t) {
 	assert.throws(function() { dns_sd.TXTRecordCreate(txtRecord) },
 			'duplicate call to TXTRecordCreate() must throw');
 	assert.throws(function() {
-		var b = Buffer.alloc(256);
+		const b = Buffer.alloc(256);
 		dns_sd.TXTRecordCreate({not_a_txt_record: true}, b);
 	}, 'txtRecord must be a TXTRecordRef object');
 	assert.throws(function() {
-		var b = Buffer.alloc(256);
+		const b = Buffer.alloc(256);
 		dns_sd.TXTRecordCreate(5, b);
 	}, 'txtRecord must be a TXTRecordRef object');
 	assert.doesNotThrow(function() {
-		var tref = new dns_sd.TXTRecordRef();
+		const tref = new dns_sd.TXTRecordRef();
 		dns_sd.TXTRecordCreate(tref, undefined);
 	},'TXTRecordCreate() with undefined buffer must succeed');
 	assert.throws(function() {
-		var tref = new dns_sd.TXTRecordRef();
+		const tref = new dns_sd.TXTRecordRef();
 		dns_sd.TXTRecordCreate(tref, {not_a_buffer: true});
 	}, 'illegal buffer argument must throw');
 	assert.throws(function() {
-		var tref = new dns_sd.TXTRecordRef();
+		const tref = new dns_sd.TXTRecordRef();
 		dns_sd.TXTRecordCreate(tref, 5);
 	}, 'illegal buffer argument must throw');
 
@@ -833,7 +819,7 @@ test('buildException()', function() {
 	assert.strictEqual(dns_sd.buildException(dns_sd.kDNSServiceErr_NoError), undefined,
 			'buildException(kDNSServiceErr_NoError) must return undefined');
 
-	var ex = dns_sd.buildException(dns_sd.kDNSServiceErr_Unknown);
+	let ex = dns_sd.buildException(dns_sd.kDNSServiceErr_Unknown);
 	assert.ok(ex instanceof Error,
 			'buildException(kDNSServiceErr_Unknwon) must return an Error object');
 	assert.strictEqual( ex.errorCode, dns_sd.kDNSServiceErr_Unknown);
@@ -950,7 +936,7 @@ test('buildException()', function() {
 });
 
 test('exportConstants()', function() {
-	var o = {}
+	const o = {};
 	dns_sd.exportConstants(o);
 	assert.ok(o.kDNSServiceErr_BadParam);
 

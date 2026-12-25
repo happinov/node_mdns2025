@@ -6,9 +6,9 @@ exports.require = function _require(what) {
 	return require('../../lib/' + what)
 }
 
-var mdns  = exports.require('mdns');
+const mdns = exports.require('mdns');
 
-var legal_chars = "abcefghijklmnopqrstuvwxyz0123456789"
+const legal_chars = "abcefghijklmnopqrstuvwxyz0123456789";
 
 exports.suffixedServiceType = function suffixedServiceType(serviceName, protocol) {
 	serviceName += '-';
@@ -26,7 +26,7 @@ exports.suffixedServiceType = function suffixedServiceType(serviceName, protocol
 //   browser.on('serviceUp', guard(function(service) { assert.ok(...) }));
 //   guard.done(); // finish the test, may be called several times
 exports.guard = function guard(done) {
-	var finished = false;
+	let finished = false;
 	function finish(error) {
 		if (finished) return;
 		finished = true;
@@ -54,7 +54,7 @@ exports.runTestAd = function runTestAd(type, port, uptime, cooltime, cb) {
 		cb = cooltime;
 		uptime = cooltime = 2000;
 	}
-	var ad = new mdns.createAdvertisement(type, port, function(error, service) {
+	const ad = new mdns.createAdvertisement(type, port, function(error, service) {
 				if (error) throw error;
 				setTimeout(function() { ad.stop(); setTimeout(cb, cooltime); }, uptime);
 			});
@@ -65,7 +65,7 @@ exports.runTestAd = function runTestAd(type, port, uptime, cooltime, cb) {
 if (0) {
 exports.lifeExpectancy = 5000;
 
-var lifeTimer;
+let lifeTimer;
 
 process.nextTick(function() {
 	lifeTimer = setTimeout(function() {

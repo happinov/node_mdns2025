@@ -1,15 +1,15 @@
-var test = require('node:test')
-	, assert = require('assert')
-	, os = require('os')
-	, mdns_test = require('../utils/lib/mdns_test')
-	, dns_sd = require('../lib/dns_sd.js')
-	, nif = require('../lib/network_interface.js');
+const test = require('node:test');
+const assert = require('assert');
+const os = require('os');
+const mdns_test = require('../utils/lib/mdns_test');
+const dns_sd = require('../lib/dns_sd.js');
+const nif = require('../lib/network_interface.js');
 	;
 
 function loopback() {
-	var interfaces = os.networkInterfaces();
-	for (var name in interfaces) {
-		for (var i = 0; i < interfaces[name].length; ++i) {
+	const interfaces = os.networkInterfaces();
+	for (const name in interfaces) {
+		for (let i = 0; i < interfaces[name].length; ++i) {
 			if (interfaces[name][i].address === '127.0.0.1') {
 				return name;
 			}
@@ -18,13 +18,13 @@ function loopback() {
 	throw new Error('failed to find loopback interface');
 }
 
-var have_if_nametoindex = typeof dns_sd.if_nametoindex !== 'undefined';
+const have_if_nametoindex = typeof dns_sd.if_nametoindex !== 'undefined';
 
 test('if_nametoindex <-> if_indextoname', function(t) {
 	if (have_if_nametoindex) {
-		var interfaces = os.networkInterfaces();
-		for (var name in interfaces) {
-			var index = dns_sd.if_nametoindex(name);
+		const interfaces = os.networkInterfaces();
+		for (const name in interfaces) {
+			const index = dns_sd.if_nametoindex(name);
 			assert.ok( index > 0);
 			assert.strictEqual( dns_sd.if_indextoname(index), name);
 		}

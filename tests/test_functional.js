@@ -1,18 +1,16 @@
-var test = require('node:test')
-	, assert = require('assert')
-	, mdns_test = require('../utils/lib/mdns_test')
-	, mdns      = mdns_test.require('mdns')
-	, nif       = require('../lib/network_interface.js')
-	, os        = require('os')
-	;
+const test = require('node:test');
+const assert = require('assert');
+const mdns_test = require('../utils/lib/mdns_test');
+const mdns = mdns_test.require('mdns');
+const nif = require('../lib/network_interface.js');
+const os = require('os');
 
 test('simple browsing', {timeout: 10000}, function(t, done) {
-	var guard = mdns_test.guard(done)
-		, port = 4321
-		, service_type = mdns_test.suffixedServiceType('node-mdns', 'tcp')
-		;
+	const guard = mdns_test.guard(done);
+	const port = 4321;
+	const service_type = mdns_test.suffixedServiceType('node-mdns', 'tcp');
 
-	var browser = mdns.createBrowser(service_type, {context: {some: 'context'}});
+	const browser = mdns.createBrowser(service_type, {context: {some: 'context'}});
 
 	function stopBrowserIfDone() {
 		if (upCount > 0 &&
@@ -24,7 +22,7 @@ test('simple browsing', {timeout: 10000}, function(t, done) {
 		}
 	}
 
-	var changedCount = 0;
+	let changedCount = 0;
 	browser.on('serviceChanged', guard(function(service, ctx) {
 		//console.log("changed:", service);
 		assert.strictEqual(typeof service.flags, 'number',
@@ -71,7 +69,7 @@ test('simple browsing', {timeout: 10000}, function(t, done) {
 		stopBrowserIfDone();
 	}));
 
-	var upCount = 0;
+	let upCount = 0;
 	browser.on('serviceUp', guard(function(service, ctx) {
 		//console.log("up:", service);
 		assert.strictEqual(typeof service.flags, 'number',
@@ -115,7 +113,7 @@ test('simple browsing', {timeout: 10000}, function(t, done) {
 		assert.strictEqual(typeof service.networkInterface, 'string',
 				'must have a networkInterface');
 
-		var p;
+		let p;
 		for (p in txt_record) {
 			assert.strictEqual('' + txt_record[p], service.txtRecord[p],
 					"property " + p + " in txtRecord must match");
@@ -128,7 +126,7 @@ test('simple browsing', {timeout: 10000}, function(t, done) {
 		stopBrowserIfDone();
 	}));
 
-	var downCount = 0;
+	let downCount = 0;
 	browser.on('serviceDown', guard(function(service, ctx) {
 		assert.strictEqual(typeof service.flags, 'number',
 				"'flags' must be a number");
@@ -157,8 +155,8 @@ test('simple browsing', {timeout: 10000}, function(t, done) {
 
 	browser.start();
 
-	var txt_record = {type: 'bacon', chunky: true, strips: 5, buffer: Buffer.from('raw')}
-		, ad = mdns.createAdvertisement(service_type, port,
+	const txt_record = {type: 'bacon', chunky: true, strips: 5, buffer: Buffer.from('raw')};
+	const ad = mdns.createAdvertisement(service_type, port,
 				{txtRecord: txt_record}, function(err, service, flags) {
 					if (err) return guard.done(err);
 					setTimeout(function() { ad.stop() }, 500);
@@ -169,21 +167,20 @@ test('simple browsing', {timeout: 10000}, function(t, done) {
 });
 
 test('create ads', {timeout: 10000}, function(t, done) {
-	var guard = mdns_test.guard(done)
-		, timeout = 500 // ms
-		, counter = 0
-		;
+	const guard = mdns_test.guard(done);
+	const timeout = 500; // ms
+	let counter = 0;
 
 	function stopIfDone() {
 		if (++counter === 4) {
 			guard.done();
 		}
 	}
-	var ad1 = mdns.createAdvertisement(['mdns-test1', 'tcp'], 4321);
+	const ad1 = mdns.createAdvertisement(['mdns-test1', 'tcp'], 4321);
 	ad1.start();
 	setTimeout(function() { ad1.stop(); stopIfDone(); }, timeout);
 
-	var ad2 = mdns.createAdvertisement(['mdns-test2', 'tcp'], 4322, {});
+	const ad2 = mdns.createAdvertisement(['mdns-test2', 'tcp'], 4322, {});
 	ad2.start();
 	setTimeout(function() { ad2.stop(); stopIfDone(); }, timeout);
 
@@ -198,22 +195,22 @@ test('create ads', {timeout: 10000}, function(t, done) {
 				"'type' must be as advertised");
 	}
 
-	var ad3 = mdns.createAdvertisement(['mdns-test3', 'tcp'], 4323, {name: 'foobar'}, guard(function(error, service) {
+	const ad3 = mdns.createAdvertisement(['mdns-test3', 'tcp'], 4323, {name: 'foobar'}, guard(function(error, service) {
 		assert.ifError(error);
 
 		checkAd(service, 'mdns-test3', 'tcp');
 
-		var ad = this;
+		const ad = this;
 		setTimeout(function(){ ad.stop(); stopIfDone(); }, timeout);
 	}));
 	ad3.start();
 
-	var ad4 = mdns.createAdvertisement(['mdns-test4', 'udp'], 4324, {}, guard(function(error, service) {
+	const ad4 = mdns.createAdvertisement(['mdns-test4', 'udp'], 4324, {}, guard(function(error, service) {
 		assert.ifError(error);
 
 		checkAd(service, 'mdns-test4', 'udp');
 
-		var ad = this;
+		const ad = this;
 		setTimeout(function(){ ad.stop(); stopIfDone(); }, timeout);
 	}));
 	ad4.start();
@@ -234,19 +231,18 @@ test('update ad record', {timeout: 20000}, function(t, done) {
 	//   resolutions keep running after stop()) are ignored,
 	// - new browsers are started periodically until one sees the new value. A
 	//   single browser isn't enough: it doesn't report TXT record changes.
-	var guard = mdns_test.guard(done)
-		, retryInterval = 1000
-		, port = 4321
-		, service_type = mdns_test.suffixedServiceType('test-adu', 'tcp')
-		, registered = false
-		, initialSeen = false
-		, updated = false
-		, finished = false
-		, browser2
-		, retryTimeoutId
-		;
+	const guard = mdns_test.guard(done);
+	const retryInterval = 1000;
+	const port = 4321;
+	const service_type = mdns_test.suffixedServiceType('test-adu', 'tcp');
+	let registered = false;
+	let initialSeen = false;
+	let updated = false;
+	let finished = false;
+	let browser2;
+	let retryTimeoutId;
 
-	var browser = mdns.createBrowser(service_type, {context: {some: 'context'}});
+	const browser = mdns.createBrowser(service_type, {context: {some: 'context'}});
 
 	t.after(function() {
 		finished = true;
@@ -290,7 +286,7 @@ test('update ad record', {timeout: 20000}, function(t, done) {
 		browser2 = mdns.createBrowser(service_type, {context: {some: 'context'}});
 		browser2.on('serviceChanged', guard(function(service) {
 			if (finished) return;
-			var value = checkTxtRecord(service);
+			const value = checkTxtRecord(service);
 			assert.ok(value === '1' || value === '2',
 					"'txtRecord' must have the initial or the updated value");
 			if (value === '2') {
@@ -303,7 +299,7 @@ test('update ad record', {timeout: 20000}, function(t, done) {
 
 	browser.start();
 
-	var ad = mdns.createAdvertisement(service_type, port, {name: 'foobar', txtRecord: {value: '1'}}, guard(function(error, service) {
+	const ad = mdns.createAdvertisement(service_type, port, {name: 'foobar', txtRecord: {value: '1'}}, guard(function(error, service) {
 		assert.ifError(error);
 		if (registered === false) {
 			registered = true;
@@ -314,12 +310,11 @@ test('update ad record', {timeout: 20000}, function(t, done) {
 });
 
 test('browseThemAll()', {skip: 'write a better test'}, function(t, done) {
-	var browser = new mdns.browseThemAll()
-		, up = 0
-		, down = 0
-		, changed = 0
-		, type = mdns_test.suffixedServiceType('node-mdns', 'udp')
-		;
+	const browser = new mdns.browseThemAll();
+	let up = 0;
+	let down = 0;
+	let changed = 0;
+	const type = mdns_test.suffixedServiceType('node-mdns', 'udp');
 
 	browser.on('serviceUp', function(service) {
 		if (type.matches(service.type)) {
@@ -338,8 +333,8 @@ test('browseThemAll()', {skip: 'write a better test'}, function(t, done) {
 	});
 
 	// it takes forever until the service type disappears
-	var cooltime = 15000;
-	var ad = mdns_test.runTestAd(type, 1337, 2000, cooltime, function() {
+	const cooltime = 15000;
+	const ad = mdns_test.runTestAd(type, 1337, 2000, cooltime, function() {
 		//assert.strictEqual(down, up, 'up count must match down count');
 		//assert.strictEqual(down + up, changed, 'up plus down must equal changed count');
 		browser.stop();
@@ -350,11 +345,10 @@ test('browseThemAll()', {skip: 'write a better test'}, function(t, done) {
 });
 
 test('resolver sequence', {timeout: 10000}, function(t, done) {
-	var guard = mdns_test.guard(done)
-		, type = mdns_test.suffixedServiceType('node-mdns', 'tcp')
-		, browser = new mdns.createBrowser(type, {resolverSequence: []})
-		, rst = mdns.rst
-		;
+	const guard = mdns_test.guard(done);
+	const type = mdns_test.suffixedServiceType('node-mdns', 'tcp');
+	const browser = new mdns.createBrowser(type, {resolverSequence: []});
+	const rst = mdns.rst;
 
 	browser.on('serviceUp', guard(function(service) {
 		assert.ok( ! ('host' in service),
@@ -366,13 +360,13 @@ test('resolver sequence', {timeout: 10000}, function(t, done) {
 		assert.ok( ! ('addresses' in service),
 				"service must not have an 'addresses' property");
 
-		var result_count = 0;
+		let result_count = 0;
 		function resolved() {
 			if (++result_count === 3) {
 				guard.done();
 			}
 		}
-		var s1 = clone(service);
+		const s1 = clone(service);
 		mdns.resolve(s1, guard(function(error, service) {
 			//console.log('default resolve:', error, service);
 			if (error) throw error;
@@ -387,8 +381,8 @@ test('resolver sequence', {timeout: 10000}, function(t, done) {
 			resolved();
 		}));
 
-		var s2 = clone(service);
-		var seq2 = [rst.DNSServiceResolve(), rst.getaddrinfo()];
+		const s2 = clone(service);
+		const seq2 = [rst.DNSServiceResolve(), rst.getaddrinfo()];
 		mdns.resolve(s2, seq2, guard(function(error, service) {
 			//console.log('getaddrinfo resolve:', error, service);
 			if (error) throw error;
@@ -403,8 +397,8 @@ test('resolver sequence', {timeout: 10000}, function(t, done) {
 			resolved();
 		}));
 
-		var s3 = clone(service);
-		var seq3 = [rst.DNSServiceResolve()];
+		const s3 = clone(service);
+		const seq3 = [rst.DNSServiceResolve()];
 		mdns.resolve(s3, seq3, guard(function(error, service) {
 			//console.log('resolve (no addresses):', error, service);
 			if (error) throw error;
@@ -422,13 +416,14 @@ test('resolver sequence', {timeout: 10000}, function(t, done) {
 		browser.stop();
 	}));
 
-	var ad = mdns_test.runTestAd(type, 1337, 1000, function() {});
+	const ad = mdns_test.runTestAd(type, 1337, 1000, function() {});
 	t.after(function() { browser.stop(); ad.stop() });
 
 	browser.start();
 
 	function clone(o) {
-		var clone = {}, p;
+		const clone = {};
+		let p;
 		for (p in o) {
 			clone[p] = o[p];
 		}
@@ -437,11 +432,10 @@ test('resolver sequence', {timeout: 10000}, function(t, done) {
 });
 
 test('local advertisement invisible on external interfaces', {timeout: 10000}, function(t, done) {
-	var guard = mdns_test.guard(done)
-		, st = mdns.tcp('local-ad')
-		, exif = someExternalInterface()
-		, avahi = require('../lib/avahi')
-		;
+	const guard = mdns_test.guard(done);
+	const st = mdns.tcp('local-ad');
+	const exif = someExternalInterface();
+	const avahi = require('../lib/avahi');
 	if (avahi) {
 		t.skip('avahi does not support local only operation');
 		done();
@@ -452,18 +446,17 @@ test('local advertisement invisible on external interfaces', {timeout: 10000}, f
 		done();
 		return;
 	}
-	var ad = mdns.createAdvertisement(st, 4321,
-			{networkInterface: mdns.loopbackInterface()})
-		, externalBrowser = mdns.createBrowser(st, {networkInterface: exif})
-		, externalBrowserEvents = 0
-		;
+	const ad = mdns.createAdvertisement(st, 4321,
+			{networkInterface: mdns.loopbackInterface()});
+	const externalBrowser = mdns.createBrowser(st, {networkInterface: exif});
+	let externalBrowserEvents = 0;
 	externalBrowser.on('serviceUp', function(service) {
 		externalBrowserEvents++;
 	});
 	externalBrowser.on('serviceDown', function(service) {
 		externalBrowserEvents++;
 	});
-	var loopbackBrowser = mdns.createBrowser(st,
+	const loopbackBrowser = mdns.createBrowser(st,
 			{networkInterface: mdns.loopbackInterface()});
 	loopbackBrowser.on('serviceUp', guard(function(service) {
 		assert.strictEqual(service.interfaceIndex, mdns.loopbackInterface(),
@@ -494,10 +487,9 @@ test('local advertisement invisible on external interfaces', {timeout: 10000}, f
 });
 
 function someExternalInterface() {
-	var ifaces = os.networkInterfaces()
-		, loopback = nif.loopbackName()
-		;
-	for (var name in ifaces) {
+	const ifaces = os.networkInterfaces();
+	const loopback = nif.loopbackName();
+	for (const name in ifaces) {
 		if (name !== loopback) {
 			return name;
 		}

@@ -1,22 +1,21 @@
-var test = require('node:test')
-	, describe = test.describe
-	, assert = require('assert')
-	, st = require('../lib/service_type.js')
-	, dns_sd = require('../lib/dns_sd')
-	, proxyquire =  require('proxyquire')
-	;
+const test = require('node:test');
+const describe = test.describe;
+const assert = require('assert');
+const st = require('../lib/service_type.js');
+const dns_sd = require('../lib/dns_sd');
+const proxyquire = require('proxyquire');
 
 //=== Browser ===========================================================
 
 describe("Browser", function() {
 	test("Should retrieve interface name from cache when interface index is no longer valid", function(t, done) {
-		var callback = null
-			, invocations = 0
-			, threwException = false
-			, interfaceName = "foo"
-			, serviceName = "_foo._tcp.";
+		let callback = null;
+		let invocations = 0;
+		let threwException = false;
+		const interfaceName = "foo";
+		const serviceName = "_foo._tcp.";
 
-		var mock_dns_sd = {
+		const mock_dns_sd = {
 			kDNSServiceErr_NoError: dns_sd.kDNSServiceErr_NoError,
 			kDNSServiceInterfaceIndexLocalOnly: dns_sd.kDNSServiceInterfaceIndexLocalOnly,
 			kDNSServiceFlagsAdd: dns_sd.kDNSServiceFlagsAdd,
@@ -42,10 +41,10 @@ describe("Browser", function() {
 		};
 
 		// we're going to expect two invocations, one where the interface is present and one where it's not
-		var serviceDownInvocations = 0;
+		let serviceDownInvocations = 0;
 
 		// create the browser with our mock of dns_sd
-		var browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName);
+		const browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName);
 		browser.on("serviceDown", function(service) {
 			serviceDownInvocations++;
 
@@ -74,12 +73,12 @@ describe("Browser", function() {
 	});
 
 	test("Should resolve interface name when lookupInterfaceNames if not given", function(t, done) {
-		var callback = null
-			, didCallIndexToName = false
-			, interfaceName = "foo"
-			, serviceName = "_foo._tcp.";
+		let callback = null;
+		let didCallIndexToName = false;
+		const interfaceName = "foo";
+		const serviceName = "_foo._tcp.";
 
-		var mock_dns_sd = {
+		const mock_dns_sd = {
 			kDNSServiceErr_NoError: dns_sd.kDNSServiceErr_NoError,
 			kDNSServiceInterfaceIndexLocalOnly: dns_sd.kDNSServiceInterfaceIndexLocalOnly,
 			kDNSServiceFlagsAdd: dns_sd.kDNSServiceFlagsAdd,
@@ -99,7 +98,7 @@ describe("Browser", function() {
 		};
 
 		// create the browser with our mock of dns_sd
-		var browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName);
+		const browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName);
 		browser.on("serviceDown", function(service) {
 			// should not have called index to name
 			assert.ok( didCallIndexToName );
@@ -115,12 +114,12 @@ describe("Browser", function() {
 	});
 
 	test("Should not resolve interface name when disabled in options", function(t, done) {
-		var callback = null
-			, didCallIndexToName = false
-			, interfaceName = "foo"
-			, serviceName = "_foo._tcp.";
+		let callback = null;
+		let didCallIndexToName = false;
+		const interfaceName = "foo";
+		const serviceName = "_foo._tcp.";
 
-		var mock_dns_sd = {
+		const mock_dns_sd = {
 			kDNSServiceErr_NoError: dns_sd.kDNSServiceErr_NoError,
 			kDNSServiceInterfaceIndexLocalOnly: dns_sd.kDNSServiceInterfaceIndexLocalOnly,
 			kDNSServiceFlagsAdd: dns_sd.kDNSServiceFlagsAdd,
@@ -140,7 +139,7 @@ describe("Browser", function() {
 		};
 
 		// create the browser with our mock of dns_sd
-		var browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName, { lookupInterfaceNames: false });
+		const browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName, { lookupInterfaceNames: false });
 		browser.on("serviceDown", function(service) {
 			// should not have called index to name
 			assert.ok( !didCallIndexToName );
@@ -156,10 +155,10 @@ describe("Browser", function() {
 	});
 
 	test("Should survive invalid MDNS advert", function(t, done) {
-		var callback = null
-			, serviceName = "_foo._tcp.";
+		let callback = null;
+		const serviceName = "_foo._tcp.";
 
-		var mock_dns_sd = {
+		const mock_dns_sd = {
 			kDNSServiceErr_NoError: dns_sd.kDNSServiceErr_NoError,
 
 			// and stub DNSServiceBrowse to expose a reference to the passed callback
@@ -172,7 +171,7 @@ describe("Browser", function() {
 		};
 
 		// create the browser with our mock of dns_sd
-		var browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName);
+		const browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName);
 		browser.on('error', function(error) {
 			assert.equal(error.message, "protocol must be either '_tcp' or '_udp' but is 'undefined'");
 			done();

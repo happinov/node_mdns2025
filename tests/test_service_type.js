@@ -1,8 +1,7 @@
-var test = require('node:test')
-	, assert = require('assert')
-	, mdns_test = require('../utils/lib/mdns_test')
-	, mdns      = mdns_test.require('mdns')
-	;
+const test = require('node:test');
+const assert = require('assert');
+const mdns_test = require('../utils/lib/mdns_test');
+const mdns = mdns_test.require('mdns');
 
 test('protocol helpers', function() {
 	assert.strictEqual( mdns.udp('osc').toString(), '_osc._udp',
@@ -16,15 +15,14 @@ test('protocol helpers', function() {
 });
 
 function compareServiceType() {
-	var args = Array.prototype.slice.call(arguments)
-		, msg = args.pop()
-		, str = args.pop()
-		, type = mdns.makeServiceType.apply(this, args)
-		;
+	const args = Array.prototype.slice.call(arguments);
+	const msg = args.pop();
+	const str = args.pop();
+	const type = mdns.makeServiceType.apply(this, args);
 	assert.strictEqual(type.toString(), str, msg);
 }
 
-var http_type = '_http._tcp,_foo,_bar';
+const http_type = '_http._tcp,_foo,_bar';
 
 test('makeServiceType()', function() {
 
@@ -49,7 +47,7 @@ test('makeServiceType()', function() {
 
 
 test('array arguments are not modified', function() {
-	var array = ['http', 'tcp', 'foo'];
+	const array = ['http', 'tcp', 'foo'];
 	mdns.makeServiceType(array);
 	assert.deepEqual(array, ['http', 'tcp', 'foo'],
 			'makeServiceType() must not modify its argument');

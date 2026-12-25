@@ -1,16 +1,14 @@
-var test = require('node:test')
-	, assert = require('assert')
-	, mdns_test = require('../utils/lib/mdns_test')
-	, mdns      = mdns_test.require('mdns')
-	;
+const test = require('node:test');
+const assert = require('assert');
+const mdns_test = require('../utils/lib/mdns_test');
+const mdns = mdns_test.require('mdns');
 
 //=== DNSServiceRef ===========================================================
 
 test('DNSServiceEnumerateDomains', function(t, done) {
-	var enumerator = new mdns.MDNSService()
-		, guard = mdns_test.guard(done)
-		;
-	var timeout = setTimeout(function() {
+	const enumerator = new mdns.MDNSService();
+	const guard = mdns_test.guard(done);
+	const timeout = setTimeout(function() {
 		t.skip('probably running on avahi');
 		guard.done();
 	}, 10000);

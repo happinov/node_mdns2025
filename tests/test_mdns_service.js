@@ -1,24 +1,23 @@
-var test = require('node:test')
-	, describe = test.describe
-	, assert = require('assert')
-	, dns_sd = require('../lib/dns_sd')
-	, proxyquire =  require('proxyquire')
-	;
+const test = require('node:test');
+const describe = test.describe;
+const assert = require('assert');
+const dns_sd = require('../lib/dns_sd');
+const proxyquire = require('proxyquire');
 
 //=== MDNSService ===========================================================
 
 describe("MDNSService", function() {
 	test("DNS errors should propagate", function(t, done) {
-		var message = "Panic!"
-		var mock_dns_sd = {
+		const message = "Panic!";
+		const mock_dns_sd = {
 			DNSServiceProcessResult: function() {
 				throw new Error(message);
 			}
 		};
 
-		var MDNSService = proxyquire("../lib/mdns_service.js", { "./dns_sd": mock_dns_sd }).MDNSService;
+		const MDNSService = proxyquire("../lib/mdns_service.js", { "./dns_sd": mock_dns_sd }).MDNSService;
 
-		var service = new MDNSService();
+		const service = new MDNSService();
 		service.on("error", function(error) {
 			assert.equal(message, error.message);
 
