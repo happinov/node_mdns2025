@@ -14,11 +14,10 @@ test('protocol helpers', function() {
 			'comparing tcp service types with two subtypes');
 });
 
-function compareServiceType() {
-	const args = Array.prototype.slice.call(arguments);
+function compareServiceType(...args) {
 	const msg = args.pop();
 	const str = args.pop();
-	const type = mdns.makeServiceType.apply(this, args);
+	const type = mdns.makeServiceType(...args);
 	assert.strictEqual(type.toString(), str, msg);
 }
 

@@ -113,8 +113,7 @@ test('simple browsing', {timeout: 10000}, function(t, done) {
 		assert.strictEqual(typeof service.networkInterface, 'string',
 				'must have a networkInterface');
 
-		let p;
-		for (p in txt_record) {
+		for (const p in txt_record) {
 			assert.strictEqual('' + txt_record[p], service.txtRecord[p],
 					"property " + p + " in txtRecord must match");
 		}
@@ -137,7 +136,7 @@ test('simple browsing', {timeout: 10000}, function(t, done) {
 		assert.ok(service.type instanceof mdns.ServiceType,
 				"'type' must be a ServiceType object");
 		assert.strictEqual('' + service.type, service_type + '.',
-				"'type' must match target aervice type");
+				"'type' must match target service type");
 		assert.strictEqual(typeof service.replyDomain, 'string',
 				"'replyDomain' must be a string");
 		assert.strictEqual(service.replyDomain, 'local.',
@@ -157,10 +156,10 @@ test('simple browsing', {timeout: 10000}, function(t, done) {
 
 	const txt_record = {type: 'bacon', chunky: true, strips: 5, buffer: Buffer.from('raw')};
 	const ad = mdns.createAdvertisement(service_type, port,
-				{txtRecord: txt_record}, function(err, service, flags) {
-					if (err) return guard.done(err);
-					setTimeout(function() { ad.stop() }, 500);
-				});
+			{txtRecord: txt_record}, function(err, service, flags) {
+				if (err) return guard.done(err);
+				setTimeout(function() { ad.stop() }, 500);
+			});
 
 	t.after(function() { browser.stop(); ad.stop() });
 	ad.start();
@@ -334,7 +333,7 @@ test('browseThemAll()', {skip: 'write a better test'}, function(t, done) {
 
 	// it takes forever until the service type disappears
 	const cooltime = 15000;
-	const ad = mdns_test.runTestAd(type, 1337, 2000, cooltime, function() {
+	mdns_test.runTestAd(type, 1337, 2000, cooltime, function() {
 		//assert.strictEqual(down, up, 'up count must match down count');
 		//assert.strictEqual(down + up, changed, 'up plus down must equal changed count');
 		browser.stop();
@@ -423,8 +422,7 @@ test('resolver sequence', {timeout: 10000}, function(t, done) {
 
 	function clone(o) {
 		const clone = {};
-		let p;
-		for (p in o) {
+		for (const p in o) {
 			clone[p] = o[p];
 		}
 		return clone;

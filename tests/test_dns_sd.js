@@ -37,7 +37,7 @@ test('DNSServiceRegister()', function(t) {
 		const ctx = null;
 		dns_sd.DNSServiceRegister( serviceRef, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
-	},  'Call with minimal argumentss must succeed.');
+	},  'Call with minimal arguments must succeed.');
 
 	assert.notStrictEqual(serviceRef.fd, -1,
 			'File descriptor must not be -1 after initialization');
@@ -84,21 +84,13 @@ test('DNSServiceRegister()', function(t) {
 		const ctx = {anything: true};
 		dns_sd.DNSServiceRegister(ref, flags, iface, name, type, domain,
 			host, port, txtRec, cb, ctx);
-	},  'Call with all arguments on must succed.');
+	},  'Call with all arguments on must succeed.');
 
 	assert.throws(function() { dns_sd.DNSServiceRegister(); },
 			'Call with zero arguments must throw.');
 
 	assert.throws(function() {
-		let a1;
-		let a2;
-		let a3;
-		let a4;
-		let a5;
-		let a6;
-		let a7;
-		let a8;
-		dns_sd.DNSServiceRegister(a1, a2, a3, a4, a5, a6, a7, a7);
+		dns_sd.DNSServiceRegister(...new Array(8).fill(undefined));
 	},  'Call with eight arguments must throw.');
 
 	assert.throws(function() {
@@ -642,7 +634,6 @@ test('DNSServiceEnumerateDomains()', function() {
 	}, "'callback' must be function, not null");
 
 	assert.throws(function() {
-		const serviceRef = new dns_sd.DNSServiceRef();
 		dns_sd.DNSServiceEnumerateDomains();
 	}, "not enough arguments");
 
@@ -655,10 +646,9 @@ test('DNSServiceEnumerateDomains()', function() {
 //=== DNSServiceGetAddrInfo ===================================================
 
 function findInterfaceIndex() {
-	let serviceRef;
 	for (let i = 0; i < 100; ++i) {
 		try {
-			serviceRef = new dns_sd.DNSServiceRef();
+			const serviceRef = new dns_sd.DNSServiceRef();
 			dns_sd.DNSServiceGetAddrInfo(serviceRef, 0, i, 0, 'somehost.local.',
 					function() {}, null);
 			return i;
@@ -689,7 +679,6 @@ test('DNSServiceGetAddrInfo', function(t) {
 
 test('TXTRecordRef', function(t) {
 	const txtRecordWithoutBuffer = new dns_sd.TXTRecordRef();
-	const uninitialized_txt_record = new dns_sd.TXTRecordRef();
 	dns_sd.TXTRecordCreate(txtRecordWithoutBuffer, null);
 
 	const txtRecord = new dns_sd.TXTRecordRef();

@@ -1,7 +1,6 @@
 const test = require('node:test');
 const describe = test.describe;
 const assert = require('assert');
-const dns_sd = require('../lib/dns_sd');
 const proxyquire = require('proxyquire');
 
 //=== MDNSService ===========================================================

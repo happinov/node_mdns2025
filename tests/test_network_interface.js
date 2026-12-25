@@ -1,10 +1,8 @@
 const test = require('node:test');
 const assert = require('assert');
 const os = require('os');
-const mdns_test = require('../utils/lib/mdns_test');
 const dns_sd = require('../lib/dns_sd.js');
 const nif = require('../lib/network_interface.js');
-	;
 
 function loopback() {
 	const interfaces = os.networkInterfaces();

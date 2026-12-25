@@ -1,7 +1,6 @@
 const test = require('node:test');
 const describe = test.describe;
 const assert = require('assert');
-const st = require('../lib/service_type.js');
 const dns_sd = require('../lib/dns_sd');
 const proxyquire = require('proxyquire');
 
@@ -72,7 +71,7 @@ describe("Browser", function() {
 		callback();
 	});
 
-	test("Should resolve interface name when lookupInterfaceNames if not given", function(t, done) {
+	test("Should resolve interface name when lookupInterfaceNames is not given", function(t, done) {
 		let callback = null;
 		let didCallIndexToName = false;
 		const interfaceName = "foo";
@@ -100,10 +99,10 @@ describe("Browser", function() {
 		// create the browser with our mock of dns_sd
 		const browser = proxyquire('../lib/browser.js', { './dns_sd': mock_dns_sd }).Browser.create(serviceName);
 		browser.on("serviceDown", function(service) {
-			// should not have called index to name
+			// should have called index to name
 			assert.ok( didCallIndexToName );
 
-			// interface name should be undefined
+			// interface name should be the one returned by if_indextoname
 			assert.equal(service.networkInterface, "foo");
 
 			done();

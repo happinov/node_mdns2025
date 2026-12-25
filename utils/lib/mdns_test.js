@@ -55,24 +55,9 @@ exports.runTestAd = function runTestAd(type, port, uptime, cooltime, cb) {
 		uptime = cooltime = 2000;
 	}
 	const ad = new mdns.createAdvertisement(type, port, function(error, service) {
-				if (error) throw error;
-				setTimeout(function() { ad.stop(); setTimeout(cb, cooltime); }, uptime);
-			});
+		if (error) throw error;
+		setTimeout(function() { ad.stop(); setTimeout(cb, cooltime); }, uptime);
+	});
 	ad.start();
 	return ad;
-}
-
-if (0) {
-exports.lifeExpectancy = 5000;
-
-let lifeTimer;
-
-process.nextTick(function() {
-	lifeTimer = setTimeout(function() {
-		throw new Error("test did not finish within " + (exports.lifeExpectancy / 1000) + " seconds.");
-		process.exit(-1);
-	}, exports.lifeExpectancy);
-});
-
-exports.done = function done() { clearTimeout( lifeTimer ); }
 }
