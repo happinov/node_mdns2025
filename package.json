@@ -10,7 +10,7 @@
     "binding.gyp"
   ],
   "scripts": {
-    "test": "node --test --test-concurrency=1 tests/test_*.js"
+    "test": "node --expose-gc --test --test-concurrency=1 tests/test_*.js"
   },
   "keywords": [
     "zeroconf",
